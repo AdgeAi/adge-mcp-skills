@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "packVersion": "0.3.0",
+      "minServerVersion": "0.2.0",
+      "adapters": ["claude-plugin", "mcp-registry", "copilot"]
+    },
+    {
+      "packVersion": "0.2.3",
+      "minServerVersion": "0.2.0",
+      "adapters": ["claude-plugin", "mcp-registry", "copilot"]
+    },
+    {
+      "packVersion": "0.2.2",
+      "minServerVersion": "0.2.0",
+      "adapters": ["claude-plugin", "mcp-registry", "copilot"]
+    },
+    {
+      "packVersion": "0.2.1",
+      "minServerVersion": "0.2.0",
+      "adapters": ["claude-plugin", "mcp-registry", "copilot"]
+    },
+    {
+      "packVersion": "0.2.0",
+      "minServerVersion": "0.2.0",
+      "adapters": ["claude-plugin", "mcp-registry", "copilot"]
+    },
+    {
+      "packVersion": "0.1.0",
+      "minServerVersion": "0.1.0",
+      "adapters": ["claude-plugin", "mcp-registry", "copilot"]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "adge",
+  "owner": {
+    "name": "Adge"
+  },
+  "description": "Creative intelligence from Adge Nexus in your chat client: competitor and own-brand ad insights, creative examples, personas, scripts and briefs.",
+  "plugins": [
+    {
+      "name": "adge",
+      "source": "./",
+      "description": "Creative intelligence from Adge Nexus in your chat client: competitor and own-brand ad insights, creative examples, personas, scripts and briefs."
+    }
+  ]
+}

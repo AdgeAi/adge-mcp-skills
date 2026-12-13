@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "adge": {
+      "type": "http",
+      "url": "https://mcp.adge.ai/mcp"
+    }
+  }
+}

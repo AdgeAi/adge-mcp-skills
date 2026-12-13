@@ -1,0 +1,42 @@
+{
+  "name": "adge",
+  "title": "AdgeAI",
+  "version": "0.3.0",
+  "description": "Creative intelligence from Adge Nexus in your chat client: competitor and own-brand ad insights, creative examples, personas, scripts and briefs.",
+  "publisher": "Adge",
+  "websiteUrl": "https://adge.ai",
+  "remoteUrl": "https://mcp.adge.ai/mcp",
+  "repositoryUrl": "https://github.com/AdgeAi/adge-mcp-skills",
+  "license": "MIT",
+  "registry": {
+    "name": "ai.adge/nexus",
+    "description": "Adge Nexus creative intelligence: competitor and own-brand ad insights, personas and scripts."
+  },
+  "excludedTools": [],
+  "copilot": {
+    "appId": "f95e442b-bb3f-4d7e-8491-f89bb31b90e5",
+    "appVersion": "1.0.0",
+    "connectorId": "adge-nexus",
+    "shortDescription": "Competitor and own-brand ad insights, personas and scripts from Adge.",
+    "fullDescription": "Adge brings creative intelligence from Adge Nexus into Copilot. Ask how competitor and own-brand ads perform, browse example creatives, explore the personas your organisation targets, and save scripts and briefs to Nexus. An Adge account with MCP access is required, and the tools you can call follow the permissions on that account.",
+    "accentColor": "#08090C",
+    "developer": {
+      "name": "Adge Artificial Intelligence Ltd",
+      "websiteUrl": "https://adge.ai",
+      "privacyUrl": "https://adge.ai/Privacy-Policy",
+      "termsOfUseUrl": "https://adge.ai/Terms-Of-Service"
+    },
+    "supportEmail": "info@adge.ai",
+    "keyVaultUri": "https://adge-mcp-cert-kv.vault.azure.net/",
+    "excludedTools": [
+      {
+        "name": "nexus_call_bot",
+        "reason": "Not tied to an organisation: a bot belongs to the Adge user who registered it."
+      },
+      {
+        "name": "nexus_get_bot_run_status",
+        "reason": "Goes with nexus_call_bot."
+      }
+    ]
+  }
+}

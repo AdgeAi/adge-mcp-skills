@@ -1,0 +1,4007 @@
+{
+  "source": {
+    "repository": "AdgeAi/nexus",
+    "commit": "b7b54116e70cefc18f11dd80a2e0abedcbdbfb41"
+  },
+  "tools": [
+    {
+      "name": "nexus_health",
+      "title": "Nexus health",
+      "description": "Returns Nexus MCP service health status.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {}
+      }
+    },
+    {
+      "name": "nexus_get_recent_opportunities",
+      "title": "Get recent opportunities",
+      "description": "Lists the opportunities in one organisation's Opportunity Hub - the same rows the hub lists with no set or filter selected - newest first (by creation time, then id), 20 per page by default. Pass the returned nextCursor as cursor to page through the full list in the same stable order; total is the hub's row count. A cursor that is not valid for this organisation returns status invalid_cursor; omit it to start again from the first page. Each row carries Action, Dataset, Findings and Suggestion as the hub shows them, plus angle, pain point and motivation where the hub has them. rank is the stored hub rank and is null when the hub row has none. The chat text opens with \"N of M opportunities\", then one line per row naming the type (PERSONA, COMPETITOR, USER_GENERATED, or POST_FLIGHT; further kinds can appear), title, opportunity set, and rank, followed by indented Action, Dataset, Findings and Suggestion lines where the hub has them. A page too large for one result is trimmed, and nextCursor continues with the rows held back. setId is on the structured row only, not in the chat text. Use it to answer \"what opportunities does <organisation> have\" and similar questions. It reads only what the signed-in user may already see and generates nothing.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous reply. Omit on the first page. Pass that exact nextCursor to fetch the next page. Do not invent a token.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Rows per page (1-100). Defaults to 20.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_list_insight_slices",
+      "title": "Available Nexus insight slices",
+      "description": "Lists the Overview and Dashboard analytics a report can be built from, and what each one needs before it can be fetched: which filters are required, which metrics may be requested, where the numbers come from, and how far they can be trusted. Call this first when asked for competitive or performance analysis, so the right slice and filters are chosen before any data is pulled. It is a fixed curated catalog - it reads no organisation data, needs no organisation named, and will not describe anything outside the list it returns.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "domain": {
+            "description": "Narrow the catalog to one family of data. Use \"competitive\" for what rival brands are running publicly, and \"brand_performance\" for the organisation's own measured results. Omit it to see everything.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "competitive",
+                  "brand_performance"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_list_filter_options",
+      "title": "Insight slice filter options",
+      "description": "Lists the values that can be passed for one insight slice's filters - industries, competitor brands, industry products, the Overview Scenario and Sub-category tags (the same lookup the Overview filters use, nothing hidden; each Sub-category names its Scenario), and the organisation's own connected platforms, accounts, account groups and products. Account groups are listed only when the web Account group filter shows, and only for the platforms passed in chosen.platforms. Call it after nexus_list_insight_slices and before fetching a slice, so a pull uses real values rather than guesses. Answers progressively: brand and product lists are scoped to an industry, so pass the industry back in `chosen` and call again to resolve the filters that depend on it. It reads only what the signed-in user may already see. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "sliceId": {
+            "type": "string",
+            "enum": [
+              "dashboard.competitors.kpi_cards",
+              "dashboard.competitors.kpi_trends",
+              "overview.competitors.topic_comparison",
+              "overview.competitors.topic_inventory",
+              "overview.competitors.topic_weekly_assets",
+              "dashboard.my_brand.kpi_cards",
+              "dashboard.my_brand.kpi_trends",
+              "overview.my_brand.topic_inventory"
+            ],
+            "description": "Slice to list filter options for, from nexus_list_insight_slices."
+          },
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chosen": {
+            "description": "Filters already decided. Supplying an industry unlocks the brand and product lists for it.",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "myIndustry": {
+                    "description": "Industry for the organisation's own brand. Pass the myIndustry option value from nexus_list_filter_options, or its label.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "competitorsIndustry": {
+                    "description": "Industry to compare against. Pass the competitorsIndustry option value from nexus_list_filter_options, or its label.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "myBrand": {
+                    "description": "The organisation's own brand on a competitive slice. Scopes the scenario and subFeature lists; omitted means the organisation's default brand, as on Overview.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "mainCompetitor": {
+                    "description": "Main competitor brand on a competitive slice. Scopes the scenario and subFeature lists.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "benchmark": {
+                    "description": "Benchmark brands on a competitive slice. Scopes the scenario and subFeature lists. At most 150.",
+                    "maxItems": 150,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "groupBy": {
+                    "description": "Group-by dimension, needed before its distinct values can be listed.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "platforms": {
+                    "description": "Own-brand platforms the user chose, or [\"all\"]. Needed before accountGroups can be listed: groups are listed for these platforms only.",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "dateRange": {
+                    "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "startDate": {
+                    "description": "Inclusive start of a custom window, YYYY-MM-DD. Required together with endDate.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "endDate": {
+                    "description": "Inclusive end of a custom window, YYYY-MM-DD. Required together with startDate.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cursor": {
+                    "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "complete"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Override how many rows to return (1-250). Wins over scope.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 250
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sliceId"
+        ]
+      }
+    },
+    {
+      "name": "nexus_get_competitive_insights",
+      "title": "Competitive insight pack",
+      "description": "Fetches Overview and Dashboard competitor analytics for one organisation - creative-output KPIs, trends, and topic breakdowns counted from public ad libraries. Call nexus_list_insight_slices then nexus_list_filter_options first, and pass the values they returned. Request only the slices and metrics needed. Numbers are public-ad-library counts, not spend or conversions. Competitor (COMP) Stick Rate is a different rule: the share of eligible competitor ads that stayed live for at least N days, where N is this organisation's Stick threshold - the average days its own Core ads took to reach 50 conversions, or the global average when fewer than 30 of its own ads got there. N is set per organisation and is not always 26; the Scope line names it and its source (tenant or global). Own-brand (Core) Stick Rate from nexus_get_brand_performance is a different rule, built on the organisation's own conversion settings; its definition comes with each value. It reads only what the signed-in user may already see. Platform: if the user did not name a platform, omit platforms - this tool asks which one. Never pick Meta or all for them. Pass [\"all\"] only when the user asked for every platform. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Dashboard KPI cards and trends are not paged. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "slices": {
+            "minItems": 1,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dashboard.competitors.kpi_cards",
+                "dashboard.competitors.kpi_trends",
+                "overview.competitors.topic_comparison",
+                "overview.competitors.topic_inventory",
+                "overview.competitors.topic_weekly_assets"
+              ]
+            },
+            "description": "Competitive slices to fetch, from nexus_list_insight_slices. At least one."
+          },
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "myIndustry": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Industry for the organisation's own brand. Pass the myIndustry option value from nexus_list_filter_options, or its label."
+          },
+          "myBrand": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The organisation's own brand name."
+          },
+          "competitorsIndustry": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Industry to compare against. Pass the competitorsIndustry option value from nexus_list_filter_options, or its label."
+          },
+          "mainCompetitor": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Main competitor brand name - one brand, returned as its own mainCompetitor column. To compare several brands individually without replacing this column, pass namedBrands."
+          },
+          "benchmark": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Benchmark competitor brand names. Every brand listed here is combined into one blended benchmark column - topic slices sum them, KPI cards average them - so the result is a category aggregate, not a per-brand breakdown. Passing several brands here returns one bucket, not one row each. Never read a benchmark number as any single brand's behaviour; put a brand on mainCompetitor instead."
+          },
+          "dateRange": {
+            "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startDate": {
+            "description": "Inclusive start of a custom window, YYYY-MM-DD. Required together with endDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endDate": {
+            "description": "Inclusive end of a custom window, YYYY-MM-DD. Required together with startDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platforms": {
+            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] when the user explicitly asked for every platform. Omit when the user did not name one - the tool asks. Never fill a platform the user did not choose. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "industryProducts": {
+            "description": "Optional product filter. Empty means all.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupBy": {
+            "description": "Required when any overview.competitors.* slice is requested. The breakdown dimension (Source, Competitor, Industry, Date_Week, Date_Month, Date_Rolling), not a topic tag - narrow tags with subFeature or scenario. Any other value is rejected with invalid_filters.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subFeature": {
+            "description": "Keep only topics with these Sub_Feature tags, e.g. Presenter Type or Production Style. Values from nexus_list_filter_options. For creator, influencer or talent questions pass Presenter Type; for how an ad was shot (UGC, studio) pass Production Style. Topic titles read <sub_feature>;<value>, e.g. presenter type;influencer. A row names its subFeature and scenario when the data carries exactly one of each; otherwise read the tag from the topic title. Presenter Type (scenario Presenter) is who is on camera: influencer, actor, founder, narrator, product operator, professional authority. Creator, UGC creator and talent questions mean the Presenter Type value influencer. Production Style (scenario Background) is how it was shot: UGC, produced real world, digital creative, filming studio.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "featureTimeFrame": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objectType": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effectiveStatus": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario": {
+            "description": "Keep only topics in these Scenario groups, e.g. Presenter (who is on camera) or Background (how and where it was shot). Values from nexus_list_filter_options.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupByValues": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metrics": {
+            "description": "Metric names to keep. Omit to return every metric the requested slices advertise.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brands": {
+            "description": "Which role columns to keep. Accepts the brand names already passed as myBrand, mainCompetitor or benchmark, or the role tokens the rows are labelled with - you, mainCompetitor, benchmark. Omit to return all three. Narrowing to one role is the cheapest way to page a large topic list, because rows are filtered by role before paging. It does not narrow overview.competitors.topic_inventory. That slice names the groupBy value in groupingKey when groupBy is not All; it is not labelled with a you / mainCompetitor / benchmark role. This is not a per-brand breakdown - use namedBrands for that.",
+            "anyOf": [
+              {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "namedBrands": {
+            "description": "Brand names to return as their own rows, one per brand per topic, on top of the you / mainCompetitor / benchmark columns. Max 8. Each name must be a brand from nexus_list_filter_options (the same lists as myBrand, mainCompetitor and benchmark). This does not change brands[], which still filters role columns. A named brand with no data comes back as an explicit 0 row with coverage no_data. A named brand that is not on this page is listed on missingOnPage with a cursor - never treat a missing row as zero. Applies to topic comparison and weekly assets. Dashboard KPI cards stay role columns.",
+            "anyOf": [
+              {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "complete"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Override how many rows to return (1-250). Wins over scope.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 250
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "slices",
+          "myIndustry",
+          "myBrand",
+          "competitorsIndustry",
+          "mainCompetitor",
+          "benchmark"
+        ]
+      }
+    },
+    {
+      "name": "nexus_get_brand_performance",
+      "title": "Own-brand performance pack",
+      "description": "Fetches Overview and Dashboard own-brand analytics for one organisation - spend, north-star efficiency, creative concentration, and topic performance measured from connected ad accounts. Call nexus_list_insight_slices then nexus_list_filter_options first, and pass platforms, products, and a date window. Platforms must be the ones the user named - if they did not name any, ask them first; pass [\"all\"] only when they asked for every platform. Pass accounts to narrow every slice to those ad accounts, as the dashboard account filter does. Pass accountGroups to narrow to the union of those account groups, as the dashboard Account group filter does; accounts then narrows within that union. Request only the slices and metrics needed. These figures are billed spend and measured conversions. Core Stick Rate card (own brand, metric stickRate): the percent of this organisation's creatives in the window that met its conversion setting (its weekly setting for a window of 30 days or less, otherwise its monthly setting) and beat its average ROAS for the window. Core Stick Rate trend (own brand, metric stickRate): for each day, the percent of that day's creatives that met this organisation's weekly conversion setting. The conversion settings are per organisation. 50 lifetime conversions is the per-creative Stick Status rule, not this percent. Each stickRate card and trend carries its own definition. Competitor (COMP) Stick Rate is a different rule: the share of eligible competitor ads that stayed live for at least N days, where N is this organisation's Stick threshold - the average days its own Core ads took to reach 50 conversions, or the global average when fewer than 30 of its own ads got there. N is set per organisation and is not always 26; the Scope line names it and its source (tenant or global). It reads only what the signed-in user may already see. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Dashboard KPI cards and trends are not paged. Optional device narrows the Overview topic slice on Google Demand Gen, PMax, Video and Display rows only; other platforms stay unfiltered, so never present a mixed-platform answer as device-only. Optional audienceSegment narrows the same slice the way the web Overview audience filter does. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "slices": {
+            "minItems": 1,
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dashboard.my_brand.kpi_cards",
+                "dashboard.my_brand.kpi_trends",
+                "overview.my_brand.topic_inventory"
+              ]
+            },
+            "description": "Own-brand slices to fetch, from nexus_list_insight_slices. At least one."
+          },
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platforms": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Connected ad platforms the user chose, from nexus_list_filter_options, or [\"all\"] when they asked for every connected platform. If the user did not name a platform, ask them before calling - never fill one in, and never treat a dashboard default as their choice."
+          },
+          "accounts": {
+            "description": "Ad account names from nexus_list_filter_options (my-brand accounts). Narrows every slice to those accounts. With accountGroups, keeps only these accounts inside the groups. Omit for every connected ad account.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accountGroups": {
+            "description": "Account group ids from nexus_list_filter_options (accountGroups), as listed, e.g. \"meta:US\"; case does not matter. Narrows every slice to the ad accounts in any of the named groups (their union). Each group must be on a platform passed in platforms, and named accounts must belong to one of the groups. Only for organisations whose accountGroups option is listed. Blank items are ignored, like any omitted optional input. Omit for every account.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "products": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Connected products, from nexus_list_filter_options, or [\"all\"] alone for every product. \"all\" always means every product, never a single product code, and cannot be combined with named products."
+          },
+          "dateRange": {
+            "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startDate": {
+            "description": "Inclusive start of a custom window, YYYY-MM-DD. Required together with endDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endDate": {
+            "description": "Inclusive end of a custom window, YYYY-MM-DD. Required together with startDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupBy": {
+            "description": "Required when overview.my_brand.topic_inventory is requested.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subFeature": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "featureTimeFrame": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objectType": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effectiveStatus": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupByValues": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "device": {
+            "description": "Optional impression devices for overview.my_brand.topic_inventory. Narrows Google Demand Gen, PMax, Video and Display rows only; Meta and other platforms stay unfiltered. Omit for every device. Dashboard slices have no device and report it as not applied.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "mobile",
+                    "connected_tv",
+                    "desktop",
+                    "tablet"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audienceSegment": {
+            "description": "Optional audience segments for overview.my_brand.topic_inventory, as in the web Overview: \"new audience\" (Prospecting), \"existing customers\" (Retargeting), \"unclassified\" (Unclassified). Omit, or pass all three, for every segment; \"all\" is not accepted. Dashboard slices have no audience segment and report it as not applied.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metrics": {
+            "description": "Metric names to keep. Dashboard slices use the catalog names; the Overview slice uses this organisation's KPI catalog.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "complete"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Override how many rows to return (1-250). Wins over scope.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 250
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "slices",
+          "platforms",
+          "products"
+        ]
+      }
+    },
+    {
+      "name": "nexus_get_industry_overview",
+      "title": "Industry overview",
+      "description": "Profiles one industry: how much public creative the category carries, when that data was last refreshed, and which brands run the most of it, ranked by creative volume in the requested window with each brand's share, on the platforms the user chose. Call this first for a category question such as \"what is happening in cosmetics\" - it needs no brand names, and its answer supplies the ones nexus_get_competitive_insights requires. Numbers are public-ad-library counts, never spend or conversions. It reads only industries the signed-in user may already see. Platform: if the user did not name a platform, omit platforms - this tool asks which one. Never pick Meta or all for them. Pass [\"all\"] only when the user asked for every platform. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "industry": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Industry to profile. Pass the myIndustry or competitorsIndustry option value from nexus_list_filter_options, or its label."
+          },
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platforms": {
+            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] when the user explicitly asked for every platform. Omit when the user did not name one - the tool asks. Never fill a platform the user did not choose. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dateRange": {
+            "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startDate": {
+            "description": "Inclusive start of a custom window, YYYY-MM-DD. Required together with endDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endDate": {
+            "description": "Inclusive end of a custom window, YYYY-MM-DD. Required together with startDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "complete"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "How many brands to return, ranked by creative volume. Wins over scope. Defaults from scope.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 250
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brands": {
+            "description": "Brand names to always include. Max 8. A brand the industry does not list comes back with coverage no_data. A ranked brand that is not on this page comes back with coverage not_in_page and its rank. Neither is a zero you should invent.",
+            "anyOf": [
+              {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "industry"
+        ]
+      }
+    },
+    {
+      "name": "nexus_get_brand_brain",
+      "title": "Brand Brain",
+      "description": "Returns one organisation's Brand Brain: every field the Brain screen shows, each with its label, section, meaning and stored value, plus a short reading guide. An empty field (null) means it is not in the Brain yet. The Brain describes the brand and holds no performance numbers.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_list_personas",
+      "title": "Personas",
+      "description": "Lists the audiences one organisation is currently targeting - its persona library, highest spend first. Each persona carries who they are, the pain points and motivations they respond to, and the spend, ad count, average run length and competitor count behind them. Use it to answer \"who does <organisation> target\" and any question about the audiences themselves. For the creative angles written for those audiences, use nexus_get_recent_opportunities instead. Each persona is labelled as on the Adge Personas page: Core (from the organisation itself), Industry (suggested from its industry) or My brand (an industry persona built on the organisation's own ads); every saved persona has one of these labels, older ones included. Industry and My brand personas also name their industry as the Personas page shows it, or say \"industry name not recorded\" when the saved record does not include an industry name; its age or the reason it is absent cannot be determined from these fields. Do not guess an industry or a cause such as old data. Core personas read just Core in the text; some carry a saved industry in the structured industry field and some do not, and a null there says nothing about their age or source. Both approved personas and new suggestions awaiting review are returned, each marked with its status; rejected personas and ones the organisation has removed are not. It reads only what the signed-in user may already see and generates nothing.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_list_creative_examples",
+      "title": "Creative example URLs",
+      "description": "A small gallery of example creatives with thumbnails and links. For tags, verbal hooks, on-screen text, duplications or full lists, use nexus_get_topic_drilldown. Returns the top creatives for one organisation, with URLs and the meaning a deck needs. Choose my-brand or competitor, optionally a topic, and a date window. limit defaults to 10 and cannot exceed 25. Each row includes thumbnailUrl, creativeUrl, objectType, hash, adName, and adLibUrl when the id is numeric. Own-brand rows also include first seen to last seen, platform, hook overlay, ad copy, spend, CTR, ROAS, duplications, and ads. Competitor rows include platform, first seen to last seen, competitor, duplications (Assets), ads, ad-days (days), days per asset, daysLive and Stick Status, and the result names the Stick threshold. Stick Status is the UI Drilldown's per-creative rule, judged against N, the organisation's Stick threshold the result names: proven when one of the creative's ads stayed live at least N days (its longest single ad, counted from that ad's first day ever seen to its last day seen, capped at the window end); else stillRunning when any of its ads was seen on the window end (or on the newest data day, when the window ends after it); else stoppedEarly. It is null when the organisation has no threshold. Counts are per ad ID. Optional stickStatus (competitor side) keeps only those statuses, before the row cap. Counts of 1 are included. Optional sort is assets, days, or daysPerAsset, applied before the row cap. Omit it to keep the current order. Optional device narrows side my-brand on Google Demand Gen, PMax, Video and Display rows only (other platforms stay unfiltered); side competitor does not apply it and says so. Optional audienceSegment narrows side my-brand the way the web Overview audience filter does; side competitor does not apply it and says so. When the call names a topic, the result includes that topic title. For competitor creatives, pass industry when the user named a category, and mainCompetitor or benchmark when they named brands, using values from nexus_list_filter_options. Brand values are slugs such as simplyguitar_us; there are no brand labels. Missing brands are filled the way the workspace fills them. side my-brand reads the organisation's connected ad accounts; use it when the user asks about their own ads or how they perform. side competitor reads public ad libraries, and that includes the organisation's own brand: when the user asks for their brand as it appears in the ad library, or next to competitors, call side competitor with bucket you, or bucket all to rank My Brand with competitors in one list. When no industry is named and the organisation has several, or a named value is not recognised, the result is needs_competitors with pre-selected choices: show them to the user or call again with values they confirm. Hosts that support MCP Apps render the gallery at ui://nexus/creatives. Hosts that do not still receive this text and the URLs. No file bytes and no server-rendered HTML. Do not describe or analyze the media. Use only the rows returned. If the host can show images, draw thumbnail cards in the thread. A video card is the still poster from thumbnailUrl plus a link to creativeUrl. The in-thread card does not play the mp4. If the user asked for a slideshow, or the host cannot show images, build one HTML artifact the user can keep. A slideshow is one creative per slide. Otherwise a card grid. Video: a video element with creativeUrl as the source, thumbnailUrl as the poster, and controls. Image: thumbnailUrl is the preview, creativeUrl is the full-size link. When adLibUrl is non-empty, add an \"Open in ad library\" link. Every card exposes creativeUrl as a link the user can open or copy. It reads only what the signed-in user may already see, and it does not attach URLs to insight packs. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "my-brand",
+              "competitor"
+            ],
+            "description": "my-brand reads the organisation's own creatives. competitor reads competitor creatives. Same split as the workspace example handlers."
+          },
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topic": {
+            "description": "Overview topic title. Omit it for the top creatives in the date window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dateRange": {
+            "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startDate": {
+            "description": "Inclusive start of a custom window, YYYY-MM-DD. Required together with endDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endDate": {
+            "description": "Inclusive end of a custom window, YYYY-MM-DD. Required together with startDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "How many creatives to return. Defaults to 10. Minimum 1, maximum 25.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 25
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sort": {
+            "description": "Order applied in the warehouse before the row cap. assets is duplications (competitor Assets, own-brand creatives). days is ad-days (run days summed across ads). daysPerAsset is days divided by assets. Omit it to keep today's order: competitor Days/Assets, own-brand spend.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "assets",
+                  "days",
+                  "daysPerAsset"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "industry": {
+            "description": "Competitor side only. The industry to read, as a competitorsIndustry value or label from nexus_list_filter_options. Omit it when the user did not name one; the tool then uses the organisation's only industry, or asks.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mainCompetitor": {
+            "description": "Competitor side only. One brand the user named, as a brand value from nexus_list_filter_options for that industry. Brand values are slugs such as simplyguitar_us; there are no labels. Pass it without benchmark for that one brand's top creatives.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "benchmark": {
+            "description": "Competitor side only. Brands to compare against, as brand values from nexus_list_filter_options. At most 150. Omit it to use the saved benchmark, or every brand in the industry.",
+            "anyOf": [
+              {
+                "maxItems": 150,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bucket": {
+            "description": "Competitor side only. Which brands to read from public ad libraries. you is the organisation's own brand (My Brand) for the industry. mainCompetitor and benchmark are those brands alone. all is My Brand, the main competitor and the benchmark in one ranked list. Omit it for the main competitor and benchmark together.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "mainCompetitor",
+                  "benchmark",
+                  "all"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chooseCompetitors": {
+            "description": "For the gallery picker only. Never set it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stickStatus": {
+            "description": "Competitor side only. Keep only creatives with these Stick Statuses, applied in the warehouse before the row cap. With no Stick threshold every status is null and this keeps nothing. Omit for every creative.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "proven",
+                    "stillRunning",
+                    "stoppedEarly"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "device": {
+            "description": "Optional impression devices. side my-brand: narrows Google Demand Gen, PMax, Video and Display rows only; other platforms stay unfiltered. side competitor: not applied, because ad-library data has no device. Omit for every device.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "mobile",
+                    "connected_tv",
+                    "desktop",
+                    "tablet"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audienceSegment": {
+            "description": "Optional audience segments, as in the web Overview: \"new audience\" (Prospecting), \"existing customers\" (Retargeting), \"unclassified\" (Unclassified). side my-brand: narrows the examples. side competitor: not applied, because ad-library data has no audience segment. Omit, or pass all three, for every segment; \"all\" is not accepted.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "side"
+        ]
+      }
+    },
+    {
+      "name": "nexus_get_topic_drilldown",
+      "title": "Topic drilldown (per-idea data)",
+      "description": "Tags, verbal hooks, on-screen text, headlines and duplications per idea as data, paged for analysis or export. No thumbnails or links. To SHOW example creatives, use nexus_list_creative_examples. One row per idea (all versions of one creative): one ad id, brand, platform, format, first and last seen, lifespanDays (first seen to last seen, both included; lifetime, not capped to the window, with startedBeforeWindow when it began before the window start), Stick Status and daysLive, days (ad-days summed across the idea's ads, not the lifespan), assets (duplications), versionCount (ads per idea), days per asset, verbal hook (full voice-over transcription), on-screen text, post headline and copy, angle, pain point, motivation, concepts, personalities, target audience, sequence, products, product tags, offer tags with where each was found (on-screen, voice-over or post copy, when the tag's scenario names it; no-offer values left out) and topics (automatic tags from every scenario). Each tag field takes what the Explore drilldown drawer shows (industry automatic tags and the brand's manual tags), and the brand's automatic tags only when that is empty. Topics combine both. Tags do not change with how many brands the call names. Missing values are omitted. Count ideas used once from versionCount 1, and topics covered from topics. Ideas are grouped by creative hash, so near-identical creatives can be separate ideas. Pass fields to return only the columns needed, so more ideas fit on each page. Stick Status is the UI Drilldown's per-creative rule, judged against N, the organisation's Stick threshold the result names: proven when one of the creative's ads stayed live at least N days (its longest single ad, counted from that ad's first day ever seen to its last day seen, capped at the window end); else stillRunning when any of its ads was seen on the window end (or on the newest data day, when the window ends after it); else stoppedEarly. It is null when the organisation has no threshold. Counts are per ad ID. Optional filters, as on the UI Drilldown: stickStatus keeps only those statuses and adType only those ad types (Video, Image, Carousel); both apply before paging. Device and audienceSegment are not applied here: this data has neither, and the result says so when one is named. Pick competitor brands the way nexus_list_creative_examples does: industry, mainCompetitor, benchmark or bucket, with values from nexus_list_filter_options. Omit topic for every idea in the window. Long text is cut at 1500 characters and named in truncatedFields. It reads only what the signed-in user may already see. Platform: if the user did not name a platform, omit platforms - this tool asks which one. Never pick Meta or all for them. Pass [\"all\"] only when the user asked for every platform. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topic": {
+            "description": "Overview topic title. Omit it for every idea of the chosen brands, window and platforms.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "industry": {
+            "description": "The industry to read, as a competitorsIndustry value or label from nexus_list_filter_options. Omit it when the user did not name one; the tool uses the organisation's only industry, or asks.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mainCompetitor": {
+            "description": "One brand value from nexus_list_filter_options for that industry, such as natwest_uk.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "benchmark": {
+            "description": "Brand values to compare against. At most 150. Omit it to use the saved benchmark, or every brand in the industry.",
+            "anyOf": [
+              {
+                "maxItems": 150,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bucket": {
+            "description": "Which brands to read. you is the organisation's own brand (My Brand). mainCompetitor and benchmark are those brands alone. all is My Brand, the main competitor and the benchmark together. Omit it for the main competitor and benchmark together.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "mainCompetitor",
+                  "benchmark",
+                  "all"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dateRange": {
+            "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startDate": {
+            "description": "Inclusive start of a custom window, YYYY-MM-DD. Required together with endDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endDate": {
+            "description": "Inclusive end of a custom window, YYYY-MM-DD. Required together with startDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platforms": {
+            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] when the user explicitly asked for every platform. Omit when the user did not name one - the tool asks. Never fill a platform the user did not choose. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "device": {
+            "description": "Accepted but not applied: competitor ad-library data has no device, so the ideas are the same with or without it and the result says so. Omit it.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "mobile",
+                    "connected_tv",
+                    "desktop",
+                    "tablet"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audienceSegment": {
+            "description": "Accepted but not applied: competitor ad-library data has no audience segment, so the ideas are the same with or without it and the result says so. Omit it.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sort": {
+            "description": "Idea order. assets (default) is duplications, lifespan is first seen to last seen, days is ad-days (run days summed across ads), daysPerAsset is ad-days divided by assets.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "assets",
+                  "days",
+                  "daysPerAsset",
+                  "lifespan"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stickStatus": {
+            "description": "Keep only ideas with these Stick Statuses, applied before paging so counts and cursors cover the kept ideas. With no Stick threshold every status is null and this keeps nothing. Omit for every idea.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "proven",
+                    "stillRunning",
+                    "stoppedEarly"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adType": {
+            "description": "Keep only these ad types, the values of the UI Drilldown's Ad Type filter: Video, Image, Carousel. Omit for every type.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Video",
+                    "Image",
+                    "Carousel"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "description": "Return only these idea fields; hash always comes back. Omit for every field. Leaving out the long text (verbalHook, overlayText, headline, postCopy) fits far more ideas on each page.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "adId",
+                    "competitor",
+                    "platform",
+                    "format",
+                    "firstSeen",
+                    "lastSeen",
+                    "lifespanDays",
+                    "startedBeforeWindow",
+                    "daysLive",
+                    "stickStatus",
+                    "days",
+                    "assets",
+                    "versionCount",
+                    "daysPerAsset",
+                    "verbalHook",
+                    "overlayText",
+                    "headline",
+                    "postCopy",
+                    "angles",
+                    "painPoints",
+                    "motivations",
+                    "concepts",
+                    "personalities",
+                    "targetAudience",
+                    "sequence",
+                    "products",
+                    "productTags",
+                    "offerTags",
+                    "topics"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "complete"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Override how many rows to return (1-250). Wins over scope.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 250
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_get_drilldown_creatives",
+      "title": "Drilldown creatives (text-rule filters)",
+      "description": "Drilldown rows for the organisation's own ads (side my-brand, Core) or its competitors (side competitor, Comp), filtered by the same Advanced Filter text rules as the Nexus Drilldown page: the same filters give the same rows in the same order. Use it to pull the ads whose on-screen text, voice-over, visual description, headline or copy contains or excludes a word or phrase. includes is a case-insensitive substring match; excludes drops rows containing the text; equals compares the whole value. Rules join with and / or, and binds tighter. Hook is a hash id: for hook text use Exact Text Overlay (Hook) or Exact Voice Over (Hook). Metric rules are not supported. Pages are 48 rows, as on the page; pass nextCursor for more. My-brand rows carry Spend and the sort KPI by default, under the organisation's KPI names; pass kpis for more columns. Competitor rows apply Products to Compare as the page does (every product of the industry). For tags and per-idea data without text rules, use nexus_get_topic_drilldown. Read-only. It reads only what the signed-in user may already see. Platform: if the user did not name a platform, omit platforms - this tool asks which one. Never pick Meta or all for them. Pass [\"all\"] only when the user asked for every platform. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "my-brand",
+              "competitor"
+            ],
+            "description": "my-brand reads the organisation's own ads (Core); competitor reads competitor ads (Comp)."
+          },
+          "platforms": {
+            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] when the user explicitly asked for every platform. Omit when the user did not name one - the tool asks. Never fill a platform the user did not choose. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dateRange": {
+            "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startDate": {
+            "description": "Inclusive start of a custom window, YYYY-MM-DD. Required together with endDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endDate": {
+            "description": "Inclusive end of a custom window, YYYY-MM-DD. Required together with startDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "industry": {
+            "description": "Competitor side: a competitorsIndustry value or label from nexus_list_filter_options.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mainCompetitor": {
+            "description": "Competitor side: one brand value from nexus_list_filter_options for that industry.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "benchmark": {
+            "description": "Competitor side: brand values to compare against. At most 150. Omit both mainCompetitor and benchmark for the saved brands. Drilldown needs both, so pass benchmark whenever you pass mainCompetitor.",
+            "anyOf": [
+              {
+                "maxItems": 150,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accounts": {
+            "description": "My-brand side: ad account names from nexus_list_filter_options. Omit for every connected ad account.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "products": {
+            "description": "My-brand side: product codes from nexus_list_filter_options. Omit for every product.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kpis": {
+            "description": "My-brand side: KPI columns to return, by name or display name, or [\"all\"] for every KPI the organisation shows. Omit for Spend and the sort KPI; every column on a full page can exceed client result limits.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "description": "Text rules, as the Drilldown \"+ Filter\" button builds them. At most 10. Omit for no rule.",
+            "anyOf": [
+              {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "A Drilldown Group By field for this side, by name or label: Full Text Overlay, Exact Text Overlay (Hook), Exact Voice Over (Hook), Full Voice Over, Full Visual, Headline, Primary, Body, and for my-brand Account Name or Campaign Name, for competitor Competitor. Hook is a hash id; for hook text use Exact Text Overlay (Hook) or Exact Voice Over (Hook)."
+                    },
+                    "operator": {
+                      "type": "string",
+                      "enum": [
+                        "includes",
+                        "excludes",
+                        "equals",
+                        "not_equals",
+                        "is_empty",
+                        "is_not_empty"
+                      ],
+                      "description": "includes: case-insensitive substring match (a word or a phrase; \"relief\" also matches \"reliefs\"). excludes drops rows containing the text. equals / not_equals compare the whole value. is_empty / is_not_empty take no value."
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "connector": {
+                      "description": "How this rule joins the one before it. Default and. and binds tighter than or, as in the UI.",
+                      "type": "string",
+                      "enum": [
+                        "and",
+                        "or"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "operator"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupBy": {
+            "description": "Up to three Group By fields, as on the Drilldown page. Default Hash: one row per creative.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sort": {
+            "description": "Competitor: Days, Assets, Days/Assets (default) or Date. My-brand: a KPI the organisation shows, by name or display name (default Spend).",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sortDirection": {
+            "description": "Default desc.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "asc",
+                  "desc"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "side"
+        ]
+      }
+    },
+    {
+      "name": "nexus_get_competitor_personas",
+      "title": "Competitor personas",
+      "description": "Which personas competitor brands' ads use, and how much. Reads the personality tags data science put on competitor ads in the organisation's industry (automatic:personalities). These are not the organisation's own persona library - that is nexus_list_personas; do not merge the two. One row per brand and persona (Topic_Title): description (meaning1, null when blank), adCount (distinct ads), creativeCount (distinct creatives) and up to 3 example ad ids with their hashes, busiest first. Omit competitors for every brand in the industry, or pass brand values from nexus_list_filter_options to narrow it. There is no platform or date filter: it reads all platforms and all data, so do not ask the user for a platform or a date range. It reads only what the signed-in user may already see. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "industry": {
+            "description": "The industry to read, as a competitorsIndustry value or label from nexus_list_filter_options. Omit it when the user did not name one; the tool uses the organisation's only industry, or asks.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "competitors": {
+            "description": "Brand values from nexus_list_filter_options for that industry. At most 150. Omit it for every brand in the industry.",
+            "anyOf": [
+              {
+                "maxItems": 150,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "complete"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Override how many rows to return (1-250). Wins over scope.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 250
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_get_meta_reach",
+      "title": "Meta reach",
+      "description": "Meta reach and frequency per campaign, ad set or ad, or unique reach for a set of ads. Pass campaignIds for the campaigns the user chose, or all: true only when the user explicitly asked for all campaigns. If the user asked for a period but named no campaign, call without either: when there is more than one campaign the tool returns the campaigns (with their ad sets) that ran in that period instead of reach. Show them to the user as a list or table with names and ids so they can point to the campaign, and offer reach across all campaigns as an option; then call again with the chosen campaignIds (and adsetIds if they picked ad sets) or all: true. Only pass ids from that list. Never choose campaigns for the user. For de-duplicated reach across chosen ads, use mode selection with adIds. Reach and frequency are not additive across ads, dates, breakdowns or accounts; never sum them. Long campaign lists and ad-level answers come in pages: when the answer names a cursor, pass it with the same other arguments for the next page. A first call can answer pending; ask again in about a minute. On rate_limited, do not retry before the time given.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "objects",
+              "selection"
+            ],
+            "description": "objects: reach per campaign, ad set or ad. selection: one de-duplicated reach across the adIds given."
+          },
+          "level": {
+            "description": "objects mode only (required there): one row per campaign, ad set or ad.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "campaign",
+                  "adset",
+                  "ad"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "campaignIds": {
+            "description": "objects mode: the campaigns the user chose, from the list this tool returned. Never with all.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 2000,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\d{1,32}$"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "all": {
+            "description": "objects mode: every campaign. Only when the user explicitly asked for all campaigns. Never with campaignIds.",
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adsetIds": {
+            "description": "objects mode, level adset or ad: narrow to these ad sets from the list this tool returned.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 2000,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\d{1,32}$"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adIds": {
+            "description": "selection mode (required): the ads to de-duplicate reach across. objects mode, level ad: narrow to these ads.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 2000,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\d{1,32}$"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "datePreset": {
+            "description": "A Meta date preset such as last_30d. Pass exactly one of datePreset or timeRange.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "today",
+                  "yesterday",
+                  "this_month",
+                  "last_month",
+                  "this_quarter",
+                  "last_quarter",
+                  "this_year",
+                  "last_year",
+                  "maximum",
+                  "data_maximum",
+                  "last_3d",
+                  "last_7d",
+                  "last_14d",
+                  "last_28d",
+                  "last_30d",
+                  "last_90d",
+                  "last_week_mon_sun",
+                  "last_week_sun_sat",
+                  "this_week_mon_today",
+                  "this_week_sun_today"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timeRange": {
+            "description": "Inclusive dates as YYYY-MM-DD. Pass exactly one of datePreset or timeRange.",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "since": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "since",
+                  "until"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "complete"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Override how many rows to return (1-250). Wins over scope.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 250
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      }
+    },
+    {
+      "name": "nexus_list_double_down_ideas",
+      "title": "List double down ideas",
+      "description": "Returns the organisation's Post-Flight Double Down ideas: its winning ads, each with why it wins (the opportunity type, KPI vs baseline, spend share, days live, hook and hold vs the account), the persona, the ad, and one to three levers (the fix to apply). Filters: window (14, 30 or 90 days), platform, opportunity type, and focus on a weak hook or a weak hold. The numbers come from a shared cache refreshed every 4 hours, fetched fresh when it is older: never ask the user to choose cached or fresh data. Pass refresh true only when they explicitly ask for fresh numbers. Always tell the user when the numbers were last updated (lastUpdated). Hosts that support MCP Apps render a picker at ui://nexus/ideas: the writer ticks ideas and presses Send to chat, which arrives as a message describing each picked idea. When the picker is shown, do not repeat the ideas as a table. Hosts without MCP Apps get the ideas as text. If the writer wants a script for ideas they pick (ticked in the picker, or named in the chat), read nexus_get_brand_brain and write it in the chat with the Brand Brain rules, then iterate with them. Once it is written, offer to save it to Nexus with nexus_save_script (pass includePostFlightSet true), keep it in the chat, or download it. Save only when the writer says so.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window": {
+            "description": "Days of Post-Flight data: 14, 30 or 90. Default 90.",
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 14
+                  },
+                  {
+                    "type": "number",
+                    "const": 30
+                  },
+                  {
+                    "type": "number",
+                    "const": 90
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platform": {
+            "description": "Only ads from this platform, for example meta or tiktok. Omit for every platform.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opportunityTypes": {
+            "description": "Only these opportunity types, for example winning_creative, underexplored_winner, emerging_creative, strong_hook. Omit for every type.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "focus": {
+            "description": "weak_hook keeps ideas whose hook is weaker than the account; weak_hold the same for hold.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "weak_hook",
+                  "weak_hold"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "How many ideas to return, best first. Default 8, at most 20. Use the number the user asked for.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refresh": {
+            "description": "True only when the user explicitly asked for fresh numbers. Never ask them to choose; the tool already serves a recent list or fetches a fresh one on its own.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_list_net_new_ideas",
+      "title": "List net new ideas",
+      "description": "Net New ideas from Post-Flight: one new creative angle per persona and pain point or motivation cluster, each with why (the signals that fired, the north star KPI for the persona vs the area, spend, the lead creative). Without runId it lists the organisation's succeeded Net New runs from the last 14 days (at most 3) and the personas, product types and connected platforms a new run can use. When it lists at least one run, offer the writer that run or a new run; when it lists none, offer a new run. Start one with nexus_start_net_new_run only after the writer agrees. Follow its nextStep: a caller without the start tool cannot start a run. When the writer picks a recent run, call this tool with its runId and never start a new run. With runId it waits up to 20 seconds: a pending answer means the run is still going, so tell the writer and call again with the same runId after about 30 seconds; never start a second run for it. Hosts that support MCP Apps render a picker at ui://nexus/ideas: the writer ticks ideas and presses Send to chat. When the picker is shown, do not repeat the ideas as a table. Hosts without MCP Apps get the ideas as text. If the writer wants a script for ideas they pick (ticked in the picker, or named in the chat), read nexus_get_brand_brain and write it in the chat with the Brand Brain rules, then iterate with them. Once it is written, offer to save it to Nexus with nexus_save_script on an existing or a new custom set (never pass includePostFlightSet for a Net New script), keep it in the chat, or download it. Save only when the writer says so.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runId": {
+            "description": "A runId from a recent run in this tool, or from a pending result. With it the tool waits up to 20 seconds and returns the ideas, or pending again. Omit it to list recent runs.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "The nextCursor from an earlier answer for the same runId, to see the ideas that did not fit. Omit it otherwise.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_start_net_new_run",
+      "title": "Start a net new run",
+      "description": "Starts a Post-Flight Net New run for the organisation and waits up to 20 seconds for its ideas: one new creative angle per persona and pain point or motivation cluster, each with its signals, KPI and lead creative. A run uses BigQuery and AI compute for one to three minutes and writes nothing to Nexus. Call nexus_list_net_new_ideas first. Start a run only after the writer agreed to a new run, whether none was listed or they chose it over a recent one. Pass the persona titles and product names as the writer said them; unknown or ambiguous names come back with the valid choices, so ask the writer and never guess. The same ask on the same day reuses the same run; pass fresh true only when the writer explicitly asks for a fresh run. A pending answer carries a runId: tell the writer it is still running, then call nexus_list_net_new_ideas with that runId after about 30 seconds; a caller without that tool calls this tool with only that runId, which reads the run and starts nothing. Never start another run for the same ask while one is pending. Hosts that support MCP Apps render the ideas in a picker at ui://nexus/ideas. If the writer wants a script for ideas they pick (ticked in the picker, or named in the chat), read nexus_get_brand_brain and write it in the chat with the Brand Brain rules, then iterate with them. Once it is written, offer to save it to Nexus with nexus_save_script on an existing or a new custom set (never pass includePostFlightSet for a Net New script), keep it in the chat, or download it. Save only when the writer says so.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it. Omit it when they did not name one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "personas": {
+            "description": "Core persona titles as the writer named them (case does not matter). Omit for every persona when products are given.",
+            "anyOf": [
+              {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "products": {
+            "description": "Product types as the writer named them. Omit for every product. Give personas, products or both.",
+            "anyOf": [
+              {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platform": {
+            "description": "One platform: meta, google or tiktok. Omit when the writer did not name one; the tool fills it in or asks.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "meta",
+                  "google",
+                  "tiktok"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window": {
+            "description": "Data window. Default last_60_days. Do not pass it together with startDate and endDate.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "last_30_days",
+                  "last_60_days",
+                  "last_90_days"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startDate": {
+            "description": "Explicit window start, YYYY-MM-DD, with endDate. Not with window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endDate": {
+            "description": "Explicit window end, YYYY-MM-DD, with startDate. Not with window.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brief": {
+            "description": "Optional brief. Pass only what the writer said.",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "goal": {
+                    "description": "What the new creative should achieve.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "focusOn": {
+                    "description": "Short themes to focus on, one per entry, for example [\"sleep quality\", \"free returns\"].",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "avoid": {
+                    "description": "Short themes or messages to avoid, one per entry, for example [\"discount messaging\"].",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "targetAudience": {
+                    "description": "Who the creative is for, in the writer's words.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "instructions": {
+                    "description": "Any other instructions for the angles.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "anglesPerPersona": {
+            "description": "Angles Post-Flight samples per persona: 5, 10 or 20. Omit for the service default.",
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 5
+                  },
+                  {
+                    "type": "number",
+                    "const": 10
+                  },
+                  {
+                    "type": "number",
+                    "const": 20
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "generateAngle": {
+            "description": "False only when the writer wants sampled angles without new ones. Default true.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "description": "Optional run name.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fresh": {
+            "description": "True only when the writer explicitly asks for a fresh run. Otherwise the same ask on the same day reuses the run. Retrying the same fresh ask within 10 minutes reuses that fresh run.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runId": {
+            "description": "The runId from a pending answer or a page of ideas. With it the tool reads that run, waits up to 20 seconds and starts nothing; the other scope fields are ignored. Omit it to start a run.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "description": "The nextCursor from an earlier answer, with its runId, to see the ideas that did not fit. A cursor only ever reads its own run. Omit it otherwise.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_save_script",
+      "title": "Save my script",
+      "description": "Saves a script the user already wrote onto a custom opportunity set and returns a Nexus link. Persona sets cannot take a script. Call it only after the user said to save. Keeping the script in the chat or downloading it needs no tool. For a Double Down script written from nexus_list_double_down_ideas ideas, pass includePostFlightSet true: the picker then also offers the organisation's Post-Flight set, and postFlightSet true saves there. The saved script is not linked to the source ad, idea or lever; do not tell the user it is. Do not choose a set for the user. Pass setId or setName only when they named the set, and newSet only when they asked for a new one. Otherwise omit them and the tool asks. Hosts that support MCP Apps render the shared form at ui://nexus/form. Hosts that do not still receive each step as text. Nothing is written until the user confirms the set. A pending result means the save is still running: Still saving. Call this tool again with the same arguments. The same arguments do not create a second set or a second script. Do not call scripts/suggest and do not generate a script from a prompt. title: A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it. Script check: pass check true only when the user asked to save with a script check; it checks the script before the set question and saves only a script that passes. needs_fix saves nothing: show the flagged lines and ask whether to fix them or save anyway; saveAnyway true with the returned checkId saves it and records the override. check_pending saves nothing: call again with the same arguments plus its checkId. check_unavailable saves nothing: ask whether to save without the check. needs_set after a check carries a checkId: pass it back with the set choice so the same check continues. A checkId only continues that check; a new check request omits it. A plain save after nexus_check_scripts needs no check flag. If the user has not given alternate hooks, ask whether they want up to 3, written in this chat. Nexus never writes hooks. When hooks already come with the request, pass them and do not ask.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "description": "The script the user wants saved, already written. Do not generate a new one."
+          },
+          "title": {
+            "description": "A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "additionalHooks": {
+            "description": "Up to 3 alternate opening hooks the user's own model already wrote. Each replaces only what is said first (Scene 1). Do not repeat the script's own opening. Pass [] when the user wants no hook change. Omit it only when you have not asked yet.",
+            "anyOf": [
+              {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "voiceover": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000,
+                      "description": "What is said first, in place of the script's Scene 1 voiceover."
+                    },
+                    "onScreenText": {
+                      "description": "Optional on-screen text shown with this hook.",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "strategyLabel": {
+                      "description": "Optional short label for the angle this hook takes, for example \"Question\".",
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  },
+                  "required": [
+                    "voiceover"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenant": {
+            "description": "Organisation to save into, only when the user named one. Omit it and the tool asks, or uses their only organisation.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "setId": {
+            "description": "Existing set id, only when the user chose that set. Omit it to ask.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "setName": {
+            "description": "Existing set name, only when the user named it. Matched case-insensitively. Omit it to ask. Do not invent a set.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newSet": {
+            "description": "True only when the user asked to create a new set. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newSetName": {
+            "description": "Name for the new set, only with newSet. Empty uses the default name the tool offered.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "includePostFlightSet": {
+            "description": "True only for a Double Down script written from nexus_list_double_down_ideas ideas. Offers the organisation's Post-Flight set next to its custom sets, for a caller who may read Double Down ideas there. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postFlightSet": {
+            "description": "True only when the user chose the Post-Flight set. Needs includePostFlightSet. Creates the set when the organisation has none yet.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "check": {
+            "description": "True only when the user asked to save with a script check. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkId": {
+            "description": "The checkId from an earlier result, only to continue that same check: fetching a pending result, sending the set choice or the confirm after a passed check, or saving anyway after a failed check. Never pass it for a new check request; omit it and a fresh check runs.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saveAnyway": {
+            "description": "True only when the user said to save a script that failed the check. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "nexus_check_scripts",
+      "title": "Check scripts",
+      "description": "Checks up to 20 scripts against the organisation's Brand Brain and a production-partner read, and returns one result per script: pass or needs_fix, with each flagged line quoted, why, its source and a replacement line. Call it with scripts only when the user asks for a script check or accepted your offer of one. Each call with scripts is a fresh check, even for a script checked before. Send every script the user wants checked in one call, each with its title, text and additional hooks. title: A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it. On check_pending, tell the user it is still checking and call again with only the checkIds it returned; that fetches those checks and starts nothing. For needs_fix, show the flagged lines and fix only those lines, never the rest of the script. Nothing is saved. A plain nexus_save_script or nexus_update_script afterwards needs no check flag. Needs the Brand Brain for that organisation, the same read as nexus_get_brand_brain.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "scripts": {
+            "description": "Up to 20 scripts to check, each with its title, text and additional hooks. Starts a fresh check. Omit it when you pass checkIds.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "description": "A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it.",
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100000,
+                      "description": "The full script text, as written. Do not rewrite it before the check."
+                    },
+                    "additionalHooks": {
+                      "description": "Up to 3 alternate opening hooks (what is said first), checked like the script. Omit it when the script has none.",
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      }
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkIds": {
+            "description": "The checkIds from a check_pending answer, to fetch those checks. Starts nothing. Omit it with scripts.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenant": {
+            "description": "Organisation whose Brand Brain the scripts are checked against, only when the user named one. Omit it and the tool uses their only organisation, or asks.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_list_scripts",
+      "title": "List my scripts",
+      "description": "Lists the scripts on custom opportunity sets, each with its internal scriptId, setId, title, current version, and last update. Call this first, before any script edit, delete, or restore: every other script tool needs a scriptId from this list, never a title. Two scripts can share a title, so pick by scriptId and show the user the title and version you picked. Read a script's text with nexus_get_script. Deleted scripts are hidden unless includeDeleted is true. The list is paged, newest set first. The result says which page of how many and whether there is an earlier or a later page. When the user asks for the previous, earlier, next, or a numbered page, call this again with that page and the same other arguments. Hosts that support MCP Apps render a script picker at ui://nexus/scripts with Previous and Next buttons: the user ticks scripts, moves between pages, and sends the selection to the chat, which arrives as a message naming each scriptId. When the picker is shown, do not repeat the list as a table; ask the user to pick scripts in it, or wait for their message. Hosts without MCP Apps get the page as text.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation to list, only when the user named one. Omit it when the user has only one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "setId": {
+            "description": "Only this set. Omit it to list every custom set.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "includeDeleted": {
+            "description": "True to also list deleted scripts, for example to find one for nexus_restore_deleted_script.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page": {
+            "description": "Page to show, from 1. Pass page - 1 for the earlier page and page + 1 for the next one. Default 1.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pageSize": {
+            "description": "Scripts per page. Default 25. Keep it the same while moving between pages.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_list_order_files",
+      "title": "List delivered creatives",
+      "description": "Lists the creatives production partners delivered on an organisation's marketplace orders - the same list as the Creatives page in Nexus. One row per creative: a hook video, an extra video, a thumbnail, or a script still waiting for its first video. Each row carries the Orders tracker status, the review version, the order reference, the script, the partner, comments, and the fileId every download needs. Call this first: nexus_download_order_files only takes a fileId from this list, never a file name. When the user pastes a link to the Creatives page, pass it as pageUrl and its filters apply. The list is paged, latest activity first. The result says which page of how many and whether there is an earlier or a later page.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation to read, only when the user named one. Omit it when the user has only one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pageUrl": {
+            "description": "A link the user copied from the Creatives page in Nexus (a URL ending in /marketplace/order-files). Its filters - status, type, dates, search, starred, needs attention, sort - are applied with the page's own defaults. The organisation still comes from `tenant`. Any filter passed alongside it wins over the link.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statuses": {
+            "description": "Only creatives in these Orders tracker statuses.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "SCRIPT",
+                    "SENT_TO_PRODUCTION",
+                    "PARTNER_INTERNAL_REVIEW",
+                    "SUBMITTED_FOR_FEEDBACK",
+                    "SENT_FOR_REVISION",
+                    "SUBMITTED_FOR_FINAL_APPROVAL",
+                    "APPROVED_TO_ADD_RATIOS",
+                    "ORDER_DELIVERED",
+                    "COMPLETED_PRE_ADGE",
+                    "CANCELLED"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "types": {
+            "description": "Only videos, only thumbnails, or both. Omit it for both.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "video",
+                    "thumbnail"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "period": {
+            "description": "A rolling window counted back from today. Omit it, or pass \"all\", for no date limit.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "365d",
+                  "all"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from": {
+            "description": "Earliest last-activity date, YYYY-MM-DD.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "description": "Latest last-activity date, YYYY-MM-DD.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "search": {
+            "description": "Words to match against the client, the partner, the six-character order reference, the script title or concept, \"hook 2\", and the file name. Every word has to match.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favoritesOnly": {
+            "description": "Only creatives the user starred.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "needsAttention": {
+            "description": "Only creatives waiting on ops: in review, sent for revision, past their partner deadline, or where the partner commented last.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page": {
+            "description": "Page to show, from 1. Pass page - 1 for the earlier page and page + 1 for the next. Default 1.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pageSize": {
+            "description": "Creatives per page. Default 25. Keep it the same while paging.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_download_order_files",
+      "title": "Download delivered order files",
+      "description": "Returns one short-lived download link per delivered partner file. Takes fileIds from nexus_list_order_files only - never a file name, and never an order id. Each link expires 15 minutes after it is issued; call again for fresh ones, which costs nothing and moves no file. Nexus signs one link per file and never builds an archive, so give the user the links rather than promising a single bundle. A file whose upload is still processing or failed gets no link.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation to read, only when the user named one. Omit it when the user has only one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fileIds": {
+            "minItems": 1,
+            "maxItems": 25,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The fileIds to download, from nexus_list_order_files. At most 25 per call - each one is a separate transfer, and a video can be 1 GB."
+          }
+        },
+        "required": [
+          "fileIds"
+        ]
+      }
+    },
+    {
+      "name": "nexus_get_script",
+      "title": "Read a script",
+      "description": "Requires a scriptId from nexus_list_scripts. Returns the script's title, full text, scenes, and version history. Pass version to read an older version, for example before a rollback. The current version is the expectedVersion an edit needs. hooks lists the primary hook first, then up to 3 alternates. Pass an alternate's hookKey to nexus_update_script to edit it.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "scriptId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Internal script id from nexus_list_scripts. Never a script title."
+          },
+          "tenant": {
+            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "description": "Read an older version. Omit it for the current one.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "includeVersions": {
+            "description": "False to leave out the version history. Default true.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scriptId"
+        ]
+      }
+    },
+    {
+      "name": "nexus_update_script",
+      "title": "Edit a script",
+      "description": "Requires a scriptId from nexus_list_scripts. Changes the title, the full text, or both, and saves them as a new version. Earlier versions stay. expectedVersion: the current version you showed the user. A stale version is refused, so read the script again and re-confirm. confirm: leave it out first. The tool then returns the script title and current version without writing. Show those to the user, and call again with confirm: true only after they say yes. Scenes are not rewritten from the new text. The result names the version before the edit. Tell the user they can undo with nexus_restore_script_version and that version. Alternate hooks: additionalHooks is the full set of alternates you want, in order, with the hookKeys from nexus_get_script. If the user has not given alternate hooks, ask whether they want up to 3, written in this chat. Nexus never writes hooks. When hooks already come with the request, pass them and do not ask. Script check: pass check true only when the user asked to save the edit with a script check. The script as it would be after the edit (title, text and hooks) is checked before the confirmation, whatever changed. needs_confirmation then carries a checkId: pass it back with confirm: true so the same check continues. needs_fix changes nothing: show the flagged lines and ask whether to fix them or save anyway; saveAnyway true with the returned checkId saves it and records the override. check_pending changes nothing: call again with the same arguments plus its checkId. check_unavailable changes nothing: ask whether to save without the check. A checkId only continues that check; a new check request omits it.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "scriptId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Internal script id from nexus_list_scripts. Never a script title."
+          },
+          "tenant": {
+            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The script's current version as nexus_get_script or nexus_list_scripts returned it. The write is refused if someone changed the script since, so it never overwrites a change you have not seen."
+          },
+          "title": {
+            "description": "New title. Omit it to keep the current one. A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "description": "New full script text, as the user approved it. Omit it to keep the current text.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "additionalHooks": {
+            "description": "Up to 3 alternate opening hooks the user's own model already wrote. Each replaces only what is said first (Scene 1). Do not repeat the script's own opening. Pass [] when the user wants no hook change. Omit it only when you have not asked yet. On an edit this is the full set of alternates you want, in order: send each alternate to keep with its hookKey, change its text to edit it, add one without a key, and leave one out to remove it. The primary hook is never changed here.",
+            "anyOf": [
+              {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "hookKey": {
+                      "description": "The alternate's hookKey from nexus_get_script, to keep or edit it. Omit it for a new hook.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "voiceover": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000,
+                      "description": "What is said first, in place of the script's Scene 1 voiceover."
+                    },
+                    "onScreenText": {
+                      "description": "Optional on-screen text shown with this hook.",
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "strategyLabel": {
+                      "description": "Optional short label for the angle this hook takes, for example \"Question\".",
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  },
+                  "required": [
+                    "voiceover"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clearAdditionalHooks": {
+            "description": "True removes every alternate hook and keeps the primary. It counts as the hooks decision, so do not also ask. Never combine it with a non-empty additionalHooks.",
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirm": {
+            "description": "True only after the user saw the script title and current version and agreed. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "check": {
+            "description": "True only when the user asked to save with a script check. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkId": {
+            "description": "The checkId from an earlier result, only to continue that same check: fetching a pending result, sending the set choice or the confirm after a passed check, or saving anyway after a failed check. Never pass it for a new check request; omit it and a fresh check runs.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saveAnyway": {
+            "description": "True only when the user said to save a script that failed the check. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scriptId",
+          "expectedVersion"
+        ]
+      }
+    },
+    {
+      "name": "nexus_delete_script",
+      "title": "Delete a script",
+      "description": "Requires a scriptId from nexus_list_scripts. Removes the script from its set, together with its hook variants. The delete is soft: nexus_restore_deleted_script brings it back with every version. A script on a partner order that is still in progress returns order_open and is not deleted. Deleting a script that is already deleted returns status deleted and changes nothing. confirm: leave it out first. The tool then returns the script title and current version without writing. Show those to the user, and call again with confirm: true only after they say yes. After the delete, tell the user how to undo it.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "scriptId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Internal script id from nexus_list_scripts. Never a script title."
+          },
+          "tenant": {
+            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirm": {
+            "description": "True only after the user saw the script title and current version and agreed. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scriptId"
+        ]
+      }
+    },
+    {
+      "name": "nexus_restore_script_version",
+      "title": "Restore a script version",
+      "description": "Requires a scriptId from nexus_list_scripts. Rolls the script back to an earlier version by adding a new version with that content. No version is removed, so a rollback can itself be undone. expectedVersion: the current version you showed the user. A stale version is refused, so a rollback never reverts an edit nobody saw. A version that already matches the current content returns unchanged and adds nothing. confirm: leave it out first. The tool then returns the script title and current version without writing. Show those to the user, and call again with confirm: true only after they say yes. After the rollback, tell the user how to undo it.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "scriptId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Internal script id from nexus_list_scripts. Never a script title."
+          },
+          "tenant": {
+            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Version to bring back, from the script's version history in nexus_get_script."
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The script's current version as nexus_get_script or nexus_list_scripts returned it. The write is refused if someone changed the script since, so it never overwrites a change you have not seen."
+          },
+          "confirm": {
+            "description": "True only after the user saw the script title and current version and agreed. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scriptId",
+          "version",
+          "expectedVersion"
+        ]
+      }
+    },
+    {
+      "name": "nexus_restore_deleted_script",
+      "title": "Restore a deleted script",
+      "description": "Requires a scriptId from nexus_list_scripts. Use includeDeleted: true there to see deleted scripts. Brings a deleted script back onto its set with every version, together with the hook variants deleted with it. A script whose set was deleted cannot come back. confirm: leave it out first. The tool then returns the script title and current version without writing. Show those to the user, and call again with confirm: true only after they say yes. After the restore, tell the user how to undo it.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "scriptId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Internal id of a deleted script, from nexus_list_scripts with includeDeleted: true."
+          },
+          "tenant": {
+            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirm": {
+            "description": "True only after the user saw the script title and current version and agreed. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scriptId"
+        ]
+      }
+    },
+    {
+      "name": "nexus_save_brief",
+      "title": "Save my brief",
+      "description": "Saves a brief the user already wrote onto a custom opportunity set and returns a Nexus link. Persona sets cannot take a brief. Do not choose a set for the user. Pass setId or setName only when they named the set, and newSet only when they asked for a new one. Otherwise omit them and the tool asks. Hosts that support MCP Apps render the shared form at ui://nexus/form. Hosts that do not still receive each step as text. Nothing is written until the user confirms the set. A pending result means the save is still running: Still saving. Call this tool again with the same arguments. The same arguments do not create a second set or a second brief. Do not generate a brief from a prompt.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "description": "The brief the user wants saved, already written. Do not generate a new one."
+          },
+          "title": {
+            "description": "Optional title. Omit it to let Nexus name the brief from the text.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenant": {
+            "description": "Organisation to save into, only when the user named one. Omit it and the tool asks, or uses their only organisation.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "setId": {
+            "description": "Existing set id, only when the user chose that set. Omit it to ask.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "setName": {
+            "description": "Existing set name, only when the user named it. Matched case-insensitively. Omit it to ask. Do not invent a set.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newSet": {
+            "description": "True only when the user asked to create a new set. Otherwise omit it.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newSetName": {
+            "description": "Name for the new set, only with newSet. Empty uses the default name the tool offered.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "nexus_get_my_capabilities",
+      "title": "What I can do in Nexus",
+      "description": "Describes the Nexus features the signed-in user's role opens in one organisation, grouped by page. Use it to answer \"what can I do in Nexus\" or \"what does my access include\". Pass tenant when the user named an organisation; a user in several organisations is asked which one. By default each item comes back as its name and a one-line summary. Call again with view: \"full\" for every full description, or item: \"<name>\" for one item's full description. An empty list means no page their role opens has a description yet. The descriptions are returned as written; do not invent features that are not listed.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "tenant": {
+            "description": "Organisation the user asked about, as they wrote it. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view": {
+            "description": "summary (default): each item by name and one-line summary. full: every item with its full description. Pass full only when the user wants the detail; it is much larger.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "description": "Name of one item from the summary list. Returns that item's full description only. Omit to list every item.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_get_nexus_capabilities",
+      "title": "What Nexus offers",
+      "description": "Describes the Nexus features offered to every customer, grouped by page, whether or not the signed-in user's role opens it. Use it to answer \"what can Nexus do\" or \"what else does Nexus offer\". For what this user can open today, use nexus_get_my_capabilities instead. By default each item comes back as its name and a one-line summary. Call again with view: \"full\" for every full description, or item: \"<name>\" for one item's full description. The descriptions are returned as written; do not invent features that are not listed.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "view": {
+            "description": "summary (default): each item by name and one-line summary. full: every item with its full description. Pass full only when the user wants the detail; it is much larger.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "description": "Name of one item from the summary list. Returns that item's full description only. Omit to list every item.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_call_bot",
+      "title": "Call bot",
+      "description": "Triggers a registered bot by its bot hash and returns a run id. Send { \"hash\": \"<bot hash you were given>\", \"params\": { ... } }. The hash comes from the bot's own setup result, which the bot shares with the user; Nexus never lists bots or looks one up by name. When the user names a bot but gives no hash, ask them for its bot hash, and never put a bot name in hash. Without params, or with {} when the bot has required params, it returns the bot's name, description and params schema instead, so you know what to send. For a bot with no required params, {} triggers it. Track the run with nexus_get_bot_run_status.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "hash": {
+            "description": "The bot hash the user was given, starting with bot_. A bot name is not a hash.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "params": {
+            "description": "Params for the bot. Leave out, or send {} when the bot has required params, to learn what it needs. For a bot with no required params, {} triggers it.",
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nexus_get_bot_run_status",
+      "title": "Get bot run status",
+      "description": "Lists the bot runs you started, newest first, up to 50: status, note and result URL. Filter by runId, botName or status.",
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "runId": {
+            "description": "One full run id, exactly as nexus_call_bot returned it.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "botName": {
+            "description": "Only runs of this bot.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "description": "Only runs in this status.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "in_progress",
+                  "success",
+                  "failed",
+                  "blocked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
