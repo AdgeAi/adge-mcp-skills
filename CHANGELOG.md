@@ -15,7 +15,8 @@ Newest entry first. The top entry's version must equal `pack.json`. How to relea
   manifest, which the Anthropic directory requires.
 - The repository is also a one-plugin Claude Code marketplace: the build writes `.claude-plugin/marketplace.json`,
   and the README gives the one-step install, `/plugin install adge --marketplace AdgeAi/adge-mcp-skills`.
-- Not published to any vendor.
+- Published to the official MCP Registry on 2026-12-13 as `ai.adge/nexus` 0.3.0, the first version with the
+  `repository` field.
 
 ## 0.2.3 - 2026-12-09
 
@@ -39,7 +40,8 @@ Newest entry first. The top entry's version must equal `pack.json`. How to relea
 - The Copilot package has its own version, `copilot.appVersion` in `pack.json`, starting at `1.0.0`. Microsoft's
   app validation in the Teams Developer Portal rejected `0.2.1`: it refuses an app version that starts with 0.
   The build checks the rule.
-- Not published to any vendor.
+- Published to the official MCP Registry on 2026-12-07 as `ai.adge/nexus` 0.2.2. Not submitted to any other
+  vendor.
 
 ## 0.2.1 - 2026-12-01
 
