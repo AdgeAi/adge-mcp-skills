@@ -15,9 +15,11 @@ Center. They are never stored in this repository.
 | `member` | Member, with MCP access | Every listed read tool. No write tool appears in its tool list |
 | `no-mcp-access` | Member, without MCP access | Nothing. Sign-in stops with a message that the role does not allow external chat clients |
 
-All three belong to one reviewer organisation and to no other. The organisation holds a real brand's advertising
-data, shared with that brand's permission, so the answers are realistic. Please do not copy that data out of the
-review.
+All three belong to one reviewer organisation and to no other. The organisation holds competitor data only: the
+public ads of telecom brands in ten markets, collected from public ad libraries. UK telecom has the most data, with
+brands such as EE, Sky UK, O2 and Vodafone UK. The organisation has no brand of its own and no connected ad
+accounts, so questions about "our" performance or "our" audiences have nothing to read. The review cases name a
+brand instead.
 
 ## Connect
 
@@ -34,6 +36,16 @@ review.
 - Deleting a script is soft. The restore tool brings it back with every version.
 - Saving a script runs an AI import that splits it into parts, so it can take a few seconds.
 - Writes reach only the reviewer organisation. Nothing the accounts do touches other customers.
+
+## Empty or refused answers that are correct here
+
+Because the reviewer organisation has no brand of its own, these answers are expected and are not faults:
+
+- Brand performance answers that the organisation has no connected ad accounts.
+- List personas returns an empty list. Competitor personas (`nexus_get_competitor_personas`) does return data.
+- Meta reach is refused as not configured.
+- List net new ideas is empty, and start a net new run has nothing to run on.
+- List and download delivered order files are empty: the organisation has no marketplace orders.
 
 ## Tools that are not listed
 

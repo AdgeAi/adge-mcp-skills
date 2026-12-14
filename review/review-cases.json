@@ -25,10 +25,10 @@
       "id": "positive-03",
       "kind": "positive",
       "account": "member",
-      "description": "Own-brand read",
-      "prompt": "How did our Meta spend and ROAS change over the last 30 days?",
-      "toolsTriggered": ["nexus_list_insight_slices", "nexus_list_filter_options", "nexus_get_brand_performance"],
-      "expectedBehavior": "Copilot reports spend and ROAS for Meta over the last 30 days, with the trend, from the reviewer organisation's connected ad accounts.",
+      "description": "Brand-against-market comparison",
+      "prompt": "On Meta over the last 30 days, how does EE's ad activity compare with Sky UK and the rest of the UK telecom market?",
+      "toolsTriggered": ["nexus_list_insight_slices", "nexus_list_filter_options", "nexus_get_competitive_insights"],
+      "expectedBehavior": "Copilot compares EE with Sky UK and with a blended benchmark of the other UK telecom brands: active ads, ads launched, new creatives, new hooks, creative lifespan and stick rate, labelled Meta and the last 30 days. It presents them as public ad counts, not as spend or results. A first call may return a pending result; Copilot calls again and then answers.",
       "status": "not_run"
     },
     {
@@ -45,10 +45,10 @@
       "id": "positive-05",
       "kind": "positive",
       "account": "member",
-      "description": "Personas",
-      "prompt": "Who are the audiences we target?",
-      "toolsTriggered": ["nexus_list_personas"],
-      "expectedBehavior": "Copilot lists the reviewer organisation's personas, highest spend first, with who each one is and what they respond to.",
+      "description": "Competitor personas",
+      "prompt": "Which audiences does Sky UK target in its ads?",
+      "toolsTriggered": ["nexus_get_competitor_personas"],
+      "expectedBehavior": "Copilot lists the personas Sky UK's ads speak to, busiest first, with who each one is and how many ads use it. It does not ask for a platform or a date range: this read covers every platform and all data.",
       "status": "not_run"
     },
     {
