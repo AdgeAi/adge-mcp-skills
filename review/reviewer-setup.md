@@ -44,6 +44,8 @@ Because the reviewer organisation has no brand of its own, these answers are exp
 - Brand performance answers that the organisation has no connected ad accounts.
 - List personas returns an empty list. Competitor personas (`nexus_get_competitor_personas`) does return data.
 - Meta reach is refused as not configured.
+- Brand Brain returns every field empty, reported as not in the Brain yet. Scripts written here therefore follow
+  no brand rules.
 - List net new ideas is empty, and start a net new run has nothing to run on.
 - List and download delivered order files are empty: the organisation has no marketplace orders.
 
