@@ -12,6 +12,8 @@ import type { ListedTool } from './tool-snapshot.js';
 export type PackFiles = Record<string, string | Uint8Array>;
 
 const MCP_SERVER_KEY = 'adge';
+/** The README heading that lists the support address. */
+const README_SUPPORT_ANCHOR = '#support-and-privacy';
 
 function toJson(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
@@ -25,6 +27,7 @@ export function repositoryPluginFiles(manifest: PackManifest): Record<string, st
   return {
     '.claude-plugin/plugin.json': toJson({
       name: manifest.name,
+      displayName: manifest.publisher,
       description: manifest.description,
       version: manifest.version,
       author: { name: manifest.publisher, url: manifest.websiteUrl },
@@ -35,6 +38,8 @@ export function repositoryPluginFiles(manifest: PackManifest): Record<string, st
       // One policy and one set of terms cover every vendor listing; the Copilot fields hold them.
       privacyPolicyUrl: manifest.copilot.developer.privacyUrl,
       termsOfServiceUrl: manifest.copilot.developer.termsOfUseUrl,
+      documentationUrl: `${manifest.repositoryUrl}#readme`,
+      supportUrl: `${manifest.repositoryUrl}${README_SUPPORT_ANCHOR}`,
     }),
     '.mcp.json': toJson({ mcpServers: { [MCP_SERVER_KEY]: { type: 'http', url: manifest.remoteUrl } } }),
   };

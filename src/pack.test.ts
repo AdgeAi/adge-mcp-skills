@@ -38,6 +38,14 @@ describe('the checked-in skill pack', () => {
     expect(readme).toContain(marketplaceInstallCommand(pack.manifest));
   });
 
+  it('should link plugin support to a README heading that exists', () => {
+    const readme = readFileSync(join(PACK_DIR, 'README.md'), 'utf8');
+    const { supportUrl } = JSON.parse(repositoryRootFiles(pack.manifest)['.claude-plugin/plugin.json']);
+
+    expect(supportUrl).toBe(`${pack.manifest.repositoryUrl}#support-and-privacy`);
+    expect(readme).toContain('\n## Support and privacy\n');
+  });
+
   it('should build the adapters its compatibility entry lists', () => {
     const paths = Object.keys(buildSkillPack(pack, tools)).sort();
 

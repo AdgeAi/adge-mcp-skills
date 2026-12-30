@@ -1,7 +1,8 @@
 {
   "name": "adge",
+  "displayName": "Adge",
   "description": "Creative intelligence from Adge Nexus in your chat client: competitor and own-brand ad insights, creative examples, personas, scripts and briefs.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "Adge",
     "url": "https://adge.ai"
@@ -11,5 +12,7 @@
   "license": "MIT",
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://adge.ai/Privacy-Policy",
-  "termsOfServiceUrl": "https://adge.ai/Terms-Of-Service"
+  "termsOfServiceUrl": "https://adge.ai/Terms-Of-Service",
+  "documentationUrl": "https://github.com/AdgeAi/adge-mcp-skills#readme",
+  "supportUrl": "https://github.com/AdgeAi/adge-mcp-skills#support-and-privacy"
 }

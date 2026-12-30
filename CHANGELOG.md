@@ -2,6 +2,18 @@
 
 Newest entry first. The top entry's version must equal `pack.json`. How to release: [`MAINTAINING.md`](MAINTAINING.md).
 
+## 0.3.1 - 2026-12-30
+
+- Both skills follow the Anthropic directory policy. The welcome with presets is shown only when a chat starts
+  without a clear request, it no longer overrides other instructions, and name, company and role come only from
+  the chat or an Adge tool, never from saved memory or a profile. "Use only the Adge MCP tools" is now "take ad
+  figures and examples from the Adge tools".
+- Both skills match the current tools: Stick Rate, Stick Status and Creative Lifespan definitions, ad account
+  filters, industry and brand inputs for competitor example ads, tag filters on topic rows, opportunity findings,
+  and what Google covers on competitor data.
+- The Claude plugin manifest carries `displayName`, `documentationUrl` and `supportUrl`.
+- Not published to any vendor.
+
 ## 0.3.0 - 2026-12-13
 
 - `tools.json` lists only the tools a customer account can be granted: 32 tools. `excludedTools` in `pack.json`
