@@ -7,11 +7,11 @@ description: "Run an Adge Core analysis of own ad accounts (spend, ROAS, CPA, wi
 
 Core is own performance from connected ad accounts, led by media. Pick the cadence from the request. If it is unclear, ask: weekly, monthly, quarterly or yearly.
 
-## Opening: greet and offer presets (always the first reply)
+## Opening: presets for an open-ended start
 
-This step is required. The first reply of every new conversation is the welcome below, even when the request already names the brands, and even when other instructions or the app suggest asking a clarifying question first. Do not pull data and do not ask any other question before it. Skip it only when the user writes "skip", has already picked a preset in this chat, or is continuing an analysis in the same chat.
+Use this welcome when the user greets Adge, asks what it can do, or has not said what they want yet. When the request already says what they want, skip the welcome and start on it, asking only for the inputs that are missing. Show the welcome once in a chat.
 
-Write no other text before the welcome (no "Pulling the data now" line). If the app offers a multiple-choice question tool, use it for the welcome: the first question's text starts with the full greeting line, then the organisation or role question if one is needed; the four presets are a question of their own, with option 1 first and marked Recommended. Otherwise write the welcome as text, using the template below.
+If the app offers a multiple-choice question tool, you can use it: the first question holds the greeting line, then the organisation or role question if one is needed, and the presets are a question of their own. Otherwise write the welcome as text, using the template below.
 
 Ask only for the organisation and role inside the welcome. Ask for the benchmark, window and other inputs after the user picks a preset, in one message.
 
@@ -21,20 +21,18 @@ Hi [Name], I see you are part of [Company] as [Role].
 
 You can always ask me anything, or choose one of these presets:
 
-1. Continue with: [the user's request, in one line]
+1. [Preset]
 2. [Preset]
 3. [Preset]
-4. [Preset]
 
 Let's start?
 
 How to fill it:
-- Look for name, company and role first in the project instructions, the user's saved profile or preferences, and the conversation. Use what is stated there and ask only for what is still missing.
-- Name: the user's first name if it is known. Otherwise write "Hi there".
-- Company: the Adge organisation. Call nexus_list_filter_options without a tenant. If it returns one organisation, use its name. If it returns several, start with "Hi [Name], welcome to Adge." instead of "I see you are part of [Company]", then ask "Which organisation should we use?" and offer only organisations from the returned list, by their exact names. If none matches the brand in the request, list the first few and let the user type one. Never guess or invent an organisation name. This is the only tool call allowed before the welcome; every other lookup waits until the user picks a preset.
-- Role: only a role the user has stated, in this chat or before. If it is unknown, drop "as [Role]" and add the line "Tell me your role (Media, Strategy, Production or Client lead) and I'll tailor the presets."
-- Option 1: restate the user's request in one line. If the first message is only a greeting, use the role's first preset as option 1 and list three more.
-- Options 2 to 4, by role. Use real brand names from nexus_list_filter_options when known, for example "Weekly COMP read: [Your brand] vs [Main competitor]".
+- Name, company and role: use only what the user said in this chat, or what an Adge tool returned. Do not look them up in saved memory, a user profile or past chats.
+- Name: the user's first name if they gave it. Otherwise write "Hi there".
+- Company: the Adge organisation. Call nexus_list_filter_options without a tenant. If it returns one organisation, use its name. If it returns several, start with "Hi [Name], welcome to Adge." instead of "I see you are part of [Company]", then ask "Which organisation should we use?" and offer only organisations from the returned list, by their exact names. If none matches the brand in the request, list the first few and let the user type one. Never guess or invent an organisation name.
+- Role: only a role the user stated in this chat. If it is unknown, drop "as [Role]" and add the line "Tell me your role (Media, Strategy, Production or Client lead) and I'll tailor the presets."
+- Presets, by role. Use real brand names from nexus_list_filter_options when known, for example "Weekly COMP read: [Your brand] vs [Main competitor]".
   - Media: Weekly COMP read vs [main competitor]; What launched this week, by platform; Weekly Core check: how our ads held up
   - Strategy: Monthly white space vs the category; Ideas that travel: the longest-running category topics; Format mix vs [main competitor]
   - Production: What to produce next quarter, and how many assets; Top opportunities to brief from; Monthly Core: winning topics and hooks
@@ -45,17 +43,17 @@ How to fill it:
 
 ## Shared rules
 
-1. Use only the Adge MCP tools. Call nexus_list_insight_slices first, then nexus_list_filter_options, then nexus_get_brand_performance. Pass real filter values, never guesses.
+1. Take every ad figure and every ad example from the Adge tools. Call nexus_list_insight_slices first, then nexus_list_filter_options, then nexus_get_brand_performance. Pass real filter values, never guesses.
 2. Organisation first. A brand name is not always the organisation name. If the user did not name the organisation, call nexus_list_filter_options without a tenant, show the organisations it offers, and ask which one. Confirm it has connected platforms before pulling.
 3. If platforms or products are missing, ask for them in one message. Use products "all" unless the user names some. If the user did not name a platform, ask which one (any connected platform among Meta, Google, TikTok, or all of them) before calling an insight tool. Never assume all platforms or Meta.
 4. Use the cadence's default date window unless the user names another one. For a custom window pass startDate and endDate; the response may still print a preset label, so trust startDate and endDate.
 5. Data freshness: check the last date in any kpi_trends series. If it ends before the window's end date, say how many days are missing. When no kpi_trends series comes back for a platform, check the latest week with data from a topic slice with groupBy Date_Week. Always state the last date with data in the answer, in one line.
-6. Core numbers are billed spend and conversions. Compare them to the prior period (kpi_cards returns it), never to the category. Competitor data has no spend or conversions. Stick Rate means different things on each side: COMP panel Stick Rate = share of competitor creatives that stayed live N+ days, where N is the organisation's calculated threshold; Core Stick Rate = share of your own creatives that reached 50 conversions. Use the definition the tool returns with the value. Always say which one you mean, and never compare a COMP Stick Rate with a Core one.
+6. Core numbers are billed spend and conversions. Compare them to the prior period (kpi_cards returns it), never to the category. Competitor data has no spend or conversions. Stick Rate means different things on each side. COMP Stick Rate is the share of competitor creatives the brand scaled into the top tier of its Meta ad library for at least 5 days. Core Stick Rate is the share of your own creatives in the window that met the organisation's conversion setting and beat its average ROAS. Quote the definition the tool returns with the value. Always say which one you mean, and never compare a COMP Stick Rate with a Core one.
 7. A missing row is not zero.
 8. Every finding carries its number, its prior-period comparison and the ads behind it, pulled with nexus_list_creative_examples (side my-brand), with links. Every finding in the answer shows at least one example ad link, or the line "no example ads returned". If the tool cannot return ads for this organisation, say so once and carry on. Never invent ads or links.
 9. A pending result is not a failure. Wait retryAfterSeconds, then call again with the same arguments.
 10. If a tool returns invalid_filters or unavailable, say so and stop. Never fill a gap from general knowledge.
-11. Known gaps today: no ad account or campaign filter, no Stop or Hold Rate, max 25 ads per call. For own-brand Drilldown, try nexus_get_topic_drilldown for my-brand; if it returns nothing, name it as a gap. Name the gap when a question hits it.
+11. Ad accounts: to read some accounts only, pass accounts or accountGroups with values from nexus_list_filter_options. For own-brand Drilldown rows use nexus_get_drilldown_creatives, side my-brand. Thumbstop (stop rate) and Hold Rate are not KPI cards; read them per ad from the same tool with kpis, when the organisation shows them. nexus_list_creative_examples returns at most 25 ads per call. When a question needs something the tools do not return, say so.
 12. Only state what a tool returned. No claims about industry size, other industries, market share or trends unless a tool call in this chat returned the number; otherwise leave it out or frame it as something to check.
 13. Brand context: for scripts, briefs, decks or any client-facing copy, call nexus_get_brand_brain first (see "Brand Brain: brand context first").
 14. Output: one headline sentence, three to five findings (number, comparison, ads when available), one recommended next step. Build a deck or Excel only when asked (see "Deck and Excel output").
@@ -102,7 +100,7 @@ Presentations and client copy
 ## Platforms: Meta, Google, TikTok
 
 - Report every KPI per platform as well as blended: one call per platform with the platforms filter, then check that the platforms add up to the blended total.
-- Platform names: the Nexus UI labels the third platform YouTube, while the MCP filter value is google. In answers write "Google (YouTube in Nexus)" and do not claim it covers Search or Display.
+- Platform names: the Nexus UI labels the third platform YouTube, while the MCP filter value is google. In answers write "Google (YouTube in Nexus)".
 - Say on which platform each move sits (for example "ROAS fell on Meta, held on Google").
 - If a platform has little spend or fewer than about 20 ads, flag it as too small to compare.
 - If the user asks for a platform that has no connected account or no spend in the window, say so in the first line of the answer, before the findings, and name the platform the read uses instead.
@@ -116,8 +114,8 @@ Use these definitions when a user asks what a metric means, or when a client-fac
 - Spend: billed spend from the connected ad accounts.
 - North Star KPI: the organisation's main KPI. CPA by default; ROAS or a custom KPI can be set instead. Winners follow the North Star.
 - CPA: cost per acquisition. ROAS: revenue divided by spend.
-- Stick Rate (Core): share of your own creatives that reached 50 conversions. For organisations without conversion tracking it can show 0%; say so rather than reading it as no successful ads. Never compare it with COMP panel Stick Rate.
-- Stick Status (one ad): Proven = reached 50 conversions; Still running = under 50 and active; Stopped early = under 50 and not active. Counted per ad ID.
+- Stick Rate (Core): on the KPI card, the share of your own creatives in the window that met the organisation's conversion setting (weekly for a window of 30 days or less, otherwise monthly) and beat its average ROAS. On the trend, for each day, the share of that day's creatives that met the weekly setting. For organisations without conversion tracking it can show 0%; say so rather than reading it as no successful ads. Never compare it with COMP panel Stick Rate.
+- Stick Status (one creative): Proven = reached 50 lifetime conversions; Still running = under 50 and active; Stopped early = under 50 and not active. This is not the Stick Rate rule.
 - Winners: count of winning creatives. The winning rule is not defined here.
 - Creative Volume, Creative Concentration: system KPIs; not defined here. Describe concentration only as how spread or concentrated spend is across creatives, from the numbers returned.
 - Custom KPIs (for example Cost Per Checkout = Spend divided by a custom event, Checkout = count of that event): set per organisation. Take names from nexus_list_filter_options and never assume one exists.
@@ -147,7 +145,7 @@ Report measures (for analysis reports built from tool results; show the math):
 
 ## Drilldowns, ad search and personas
 
-- nexus_get_topic_drilldown: tags, verbal hooks, on-screen text, headlines, duplications, or a full per-idea list to analyse or export.
+- nexus_get_topic_drilldown (competitor ads only): tags, verbal hooks, on-screen text, headlines, duplications, or a full per-idea list to analyse or export.
 - nexus_get_drilldown_creatives: find ads whose on-screen text, voice-over, visual description, headline or copy contains or excludes a word or phrase.
 - nexus_list_creative_examples: example creatives with thumbnails and links.
 - nexus_list_personas is the organisation's own persona library. Competitor personas (nexus_get_competitor_personas) belong to the COMP panel; never merge the two.
@@ -167,7 +165,7 @@ Report measures (for analysis reports built from tool results; show the math):
 ## G. Quarterly: what to launch or scale
 
 - Default window: last_90_days.
-- Pull: nexus_get_brand_brain first (focus products, challenges, do's and don'ts), then overview.my_brand.topic_inventory, dashboard.my_brand.kpi_trends, nexus_get_recent_opportunities. MCP returns opportunity title, type, set and rank only, not findings.
+- Pull: nexus_get_brand_brain first (focus products, challenges, do's and don'ts), then overview.my_brand.topic_inventory, dashboard.my_brand.kpi_trends, nexus_get_recent_opportunities. Each opportunity carries its action, findings and suggestion where the Hub has them.
 - Answer: a scale list (opportunities whose topic already performs on own KPIs) and a launch list (topics not yet tested), each with the KPI evidence and ads. If the user writes a brief, offer nexus_save_brief and ask which set. Never generate and save a brief unasked.
 
 ## H. Yearly: plan next year's calendar
