@@ -2,6 +2,12 @@
 
 Newest entry first. The top entry's version must equal `pack.json`. How to release: [`MAINTAINING.md`](MAINTAINING.md).
 
+## 0.3.2 - 2026-12-30
+
+- The competitor skill says how to get example ads for the user's brand when it is not the organisation's default
+  brand.
+- Not published to any vendor.
+
 ## 0.3.1 - 2026-12-30
 
 - Both skills follow the Anthropic directory policy. The welcome with presets is shown only when a chat starts
