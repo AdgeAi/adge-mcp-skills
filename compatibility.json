@@ -1,6 +1,11 @@
 {
   "entries": [
     {
+      "packVersion": "0.3.3",
+      "minServerVersion": "0.4.0",
+      "adapters": ["claude-plugin", "mcp-registry", "copilot"]
+    },
+    {
       "packVersion": "0.3.2",
       "minServerVersion": "0.4.0",
       "adapters": ["claude-plugin", "mcp-registry", "copilot"]
