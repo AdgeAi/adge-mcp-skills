@@ -2,6 +2,13 @@
 
 Newest entry first. The top entry's version must equal `pack.json`. How to release: [`MAINTAINING.md`](MAINTAINING.md).
 
+## 0.3.4 - 2026-12-31
+
+- The Claude plugin moved to its own folder, `plugin/`, with a README and the licence. The Anthropic directory scans
+  every file it is pointed at and refuses the repository's build tooling, so it now gets the folder only.
+- The install command does not change: the marketplace catalog at the root points at `plugin/`.
+- Not published to any vendor.
+
 ## 0.3.3 - 2026-12-31
 
 - `tools.json` is refreshed from nexus `132a681`, the version on production. The same 32 tools. 27 descriptions

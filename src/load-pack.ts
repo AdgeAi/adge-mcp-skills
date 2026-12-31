@@ -9,15 +9,22 @@ import type { Compatibility, PackManifest } from './pack-schema.js';
 import type { ReviewCases } from './review-cases.js';
 
 const SKILL_FILE_NAME = 'SKILL.md';
-/** The licence text, at the repository root and at the Claude plugin root. */
+/**
+ * The Claude plugin, in a folder of its own. The Anthropic directory scans every file it is pointed at and
+ * refuses build tooling, so only what the plugin ships may sit here.
+ */
+export const PLUGIN_DIR = 'plugin';
+/** The licence text. The build copies the root one into the plugin. */
 export const LICENSE_FILE = 'LICENSE';
 /** The Claude plugin icon, relative to the plugin root. `claude plugin validate` looks here first. */
 export const PLUGIN_ICON_PATH = '.claude-plugin/icon.png';
+/** The plugin's own README, relative to the plugin root. */
+export const PLUGIN_README_FILE = 'README.md';
 const COPILOT_ASSETS_DIR = join('assets', 'copilot');
 const COPILOT_SCREENSHOTS_DIR = join(COPILOT_ASSETS_DIR, 'screenshots');
 
 export interface SkillSource {
-  /** Folder under `skills/`. */
+  /** Folder under `plugin/skills/`. */
   folder: string;
   /** Raw `SKILL.md` text, shipped to vendors byte for byte. */
   text: string;
@@ -43,6 +50,7 @@ export interface SkillPackSource {
   copilotIcons: CopilotIcons;
   /** PNG bytes of the Claude plugin icon. */
   pluginIcon: Uint8Array;
+  pluginReadme: string;
   licenseText: string;
   copilotScreenshots: ListingScreenshot[];
   reviewCases: ReviewCases;
@@ -50,7 +58,7 @@ export interface SkillPackSource {
 
 export function loadSkillPack(packDir: string = PACK_DIR): SkillPackSource {
   const readText = (file: string) => readFileSync(join(packDir, file), 'utf8');
-  const skillsDir = join(packDir, 'skills');
+  const skillsDir = join(packDir, PLUGIN_DIR, 'skills');
   const skills = readdirSync(skillsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -66,7 +74,8 @@ export function loadSkillPack(packDir: string = PACK_DIR): SkillPackSource {
       color: readFileSync(join(packDir, COPILOT_ASSETS_DIR, 'Color.png')),
       outline: readFileSync(join(packDir, COPILOT_ASSETS_DIR, 'Outline.png')),
     },
-    pluginIcon: readFileSync(join(packDir, PLUGIN_ICON_PATH)),
+    pluginIcon: readFileSync(join(packDir, PLUGIN_DIR, PLUGIN_ICON_PATH)),
+    pluginReadme: readText(join(PLUGIN_DIR, PLUGIN_README_FILE)),
     licenseText: readText(LICENSE_FILE),
     copilotScreenshots: loadScreenshots(join(packDir, COPILOT_SCREENSHOTS_DIR)),
     reviewCases: loadReviewCases(packDir),

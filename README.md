@@ -162,8 +162,8 @@ You see only the tools your Adge role allows. A colleague with a different role 
 
 ## About this repository
 
-This repository holds the skills and vendor packages that ship with the Adge connector. It is also the Adge plugin
-for Claude Code. The connector itself runs on Adge's servers; nothing here runs when you use it.
+This repository holds the skills and vendor packages that ship with the Adge connector. The Adge plugin
+for Claude is the [`plugin/`](plugin/) folder. The connector itself runs on Adge's servers; nothing here runs when you use it.
 
 Maintainers: see [`MAINTAINING.md`](MAINTAINING.md).
 

@@ -1,5 +1,5 @@
 import { buildCopilotPackage, copilotPackageProblems, screenshotProblems } from './copilot-package.js';
-import { LICENSE_FILE, PLUGIN_ICON_PATH } from './load-pack.js';
+import { LICENSE_FILE, PLUGIN_DIR, PLUGIN_ICON_PATH, PLUGIN_README_FILE } from './load-pack.js';
 import { REGISTRY_SERVER_SCHEMA_URL, registryServerSchema } from './pack-schema.js';
 import { reviewCaseProblems } from './review-cases.js';
 import { validateSkillPack } from './validate-pack.js';
@@ -19,11 +19,8 @@ function toJson(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-/**
- * The Claude plugin manifests. They are also checked in at the repository root, next to
- * `skills/`, so the repository itself installs as the plugin and no mirror is needed.
- */
-export function repositoryPluginFiles(manifest: PackManifest): Record<string, string> {
+/** The Claude plugin manifests, keyed by path relative to the plugin root. */
+function pluginManifestFiles(manifest: PackManifest): Record<string, string> {
   return {
     '.claude-plugin/plugin.json': toJson({
       name: manifest.name,
@@ -46,18 +43,19 @@ export function repositoryPluginFiles(manifest: PackManifest): Record<string, st
 }
 
 /**
- * Every generated file checked in at the repository root: the plugin manifests plus a one-plugin
- * marketplace catalog, so `/plugin install <name> --marketplace <owner>/<repo>` works in one step.
- * The catalog stays out of the directory bundle, which takes a plugin, not a marketplace.
+ * Every generated file checked in to the repository: the plugin's manifests and licence under `plugin/`,
+ * plus a one-plugin marketplace catalog at the root, so `/plugin install <name> --marketplace <owner>/<repo>`
+ * works in one step. The catalog stays out of `plugin/`, which the Anthropic directory takes as it is.
  */
-export function repositoryRootFiles(manifest: PackManifest): Record<string, string> {
+export function checkedInFiles({ manifest, licenseText }: SkillPackSource): Record<string, string> {
+  const pluginFiles = { ...pluginManifestFiles(manifest), [LICENSE_FILE]: licenseText };
   return {
-    ...repositoryPluginFiles(manifest),
+    ...Object.fromEntries(Object.entries(pluginFiles).map(([path, content]) => [`${PLUGIN_DIR}/${path}`, content])),
     '.claude-plugin/marketplace.json': toJson({
       name: manifest.name,
       owner: { name: manifest.publisher },
       description: manifest.description,
-      plugins: [{ name: manifest.name, source: './', description: manifest.description }],
+      plugins: [{ name: manifest.name, source: `./${PLUGIN_DIR}`, description: manifest.description }],
     }),
   };
 }
@@ -68,10 +66,11 @@ export function marketplaceInstallCommand(manifest: PackManifest): string {
   return `/plugin install ${manifest.name} --marketplace ${ownerAndRepo}`;
 }
 
-function buildClaudePlugin({ manifest, skills, pluginIcon, licenseText }: SkillPackSource): PackFiles {
+function buildClaudePlugin({ manifest, skills, pluginIcon, pluginReadme, licenseText }: SkillPackSource): PackFiles {
   const files: PackFiles = {
-    ...repositoryPluginFiles(manifest),
+    ...pluginManifestFiles(manifest),
     [PLUGIN_ICON_PATH]: pluginIcon,
+    [PLUGIN_README_FILE]: pluginReadme,
     [LICENSE_FILE]: licenseText,
   };
   for (const skill of skills) files[`skills/${skill.folder}/SKILL.md`] = skill.text;
