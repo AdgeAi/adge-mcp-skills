@@ -83,6 +83,7 @@ function fakePack(overrides: Partial<SkillPackSource> = {}): SkillPackSource {
     skills: [validSkill()],
     copilotIcons: { color: new Uint8Array(), outline: new Uint8Array() },
     pluginIcon: pngHeader(1024, 1024),
+    pluginReadme: '# Adge\n',
     licenseText: 'MIT License\n',
     copilotScreenshots: [],
     reviewCases: { status: 'not_run', cases: [] },

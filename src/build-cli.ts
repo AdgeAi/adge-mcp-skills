@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { buildSkillPack, repositoryRootFiles } from './build-pack.js';
+import { buildSkillPack, checkedInFiles } from './build-pack.js';
 import { toCopilotArchive } from './copilot-package.js';
 import { loadSkillPack } from './load-pack.js';
 import { PACK_DIR } from './pack-dir.js';
@@ -41,7 +41,7 @@ function main(): void {
   const files = buildSkillPack(pack, loadToolSnapshot().tools);
   rmSync(OUTPUT_DIR, { recursive: true, force: true });
   writeFiles(OUTPUT_DIR, files);
-  writeFiles(PACK_DIR, repositoryRootFiles(pack.manifest));
+  writeFiles(PACK_DIR, checkedInFiles(pack));
   process.stdout.write(`Adge MCP skill pack ${pack.manifest.version}: ${Object.keys(files).length} files in ${OUTPUT_DIR}\n`);
   writeCopilotArchive(files, pack.manifest.version, pack.manifest.copilot.keyVaultUri);
 }

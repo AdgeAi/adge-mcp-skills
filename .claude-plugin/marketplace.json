@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "adge",
-      "source": "./",
+      "source": "./plugin",
       "description": "Creative intelligence from Adge Nexus in your chat client: competitor and own-brand ad insights, creative examples, personas, scripts and briefs."
     }
   ]

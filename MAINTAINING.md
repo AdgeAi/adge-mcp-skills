@@ -3,7 +3,8 @@
 How to change, validate, build and release this repository. The user guide is [`README.md`](README.md).
 
 The skills and vendor packages that ship with the Adge MCP connector (`https://mcp.adge.ai/mcp`). This
-repository is the only source: it is itself the Claude plugin, and the other vendor packages are built from it.
+repository is the only source: the Claude plugin is the `plugin/` folder, and the other vendor packages are built
+from it.
 There is no mirror.
 
 The MCP server and its tools live in `AdgeAi/nexus`. Nothing here runs at request time.
@@ -12,7 +13,8 @@ The MCP server and its tools live in `AdgeAi/nexus`. Nothing here runs at reques
 
 | What | Path |
 |---|---|
-| Skills, one folder each | `skills/<name>/SKILL.md` |
+| The Claude plugin, exactly as the Anthropic directory takes it | `plugin/` |
+| Skills, one folder each | `plugin/skills/<name>/SKILL.md` |
 | Name, version, remote URL, excluded tools | `pack.json` |
 | Release notes | `CHANGELOG.md` |
 | Licence (MIT) | `LICENSE` |
@@ -21,11 +23,15 @@ The MCP server and its tools live in `AdgeAi/nexus`. Nothing here runs at reques
 | Copilot icons and their SVG sources, listing screenshots | `assets/copilot/` |
 | Microsoft 365 app manifest schema v1.30, a local copy | `schemas/` |
 | Reviewer setup and review cases (Microsoft, and other vendor reviews) | `review/` |
-| Claude plugin manifests (written by the build) | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.mcp.json` |
+| Claude plugin manifests and licence (written by the build) | `plugin/.claude-plugin/plugin.json`, `plugin/.mcp.json`, `plugin/LICENSE` |
+| Claude Code marketplace catalog (written by the build) | `.claude-plugin/marketplace.json` |
 | Validation, adapters, build | `src/` |
 | Build output (gitignored) | `dist/` |
 
-Never edit `tools.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.mcp.json` or anything under `dist/` by hand.
+Never edit `tools.json`, a file the build writes, or anything under `dist/` by hand.
+
+Put nothing in `plugin/` but the plugin's own files. The directory scans the whole folder and refuses package
+managers' files, scripts and other build tooling. A test fails when the folder holds a file the bundle does not.
 
 ## Set up
 
@@ -56,7 +62,7 @@ It runs in the tests, and the build refuses to write anything when it fails.
 - Every Copilot text file is ASCII only. Microsoft accepts nothing else in the manifest and the tool file, so a
   non-ASCII character fails the build; fix it in the nexus tool, not here.
 - `Color.png` is 192x192 and `Outline.png` is 32x32.
-- The Claude plugin icon, `.claude-plugin/icon.png`, is a square PNG of 512 to 2048 px and under 2 MB. The
+- The Claude plugin icon, `plugin/.claude-plugin/icon.png`, is a square PNG of 512 to 2048 px and under 2 MB. The
   Anthropic portal takes it as the listing icon the first time the plugin is saved there and never again, so get
   it right before that.
 - Every tool a review case names is in the Copilot listing, case ids are unique and match their kind, a run case
@@ -64,7 +70,7 @@ It runs in the tests, and the build refuses to write anything when it fails.
 
 ## Add or change a skill
 
-1. Add or edit `skills/<name>/SKILL.md`. Frontmatter is one `key: value` per line.
+1. Add or edit `plugin/skills/<name>/SKILL.md`. Frontmatter is one `key: value` per line.
 2. Name tools by their registered name, as `tools.json` lists them.
 3. Bump the version (below). A skill change with no version bump leaves Claude Code users on the cached copy.
 
@@ -104,7 +110,7 @@ Tagging is manual. No workflow builds or publishes on a tag.
 
 | Folder under `dist/` | For | Contents |
 |---|---|---|
-| `claude-plugin/` | Claude Code and the Anthropic directory bundle | `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`, `.mcp.json`, `skills/` |
+| `claude-plugin/` | Claude Code and the Anthropic directory bundle | The same files as `plugin/` |
 | `mcp-registry/` | Official MCP Registry | `server.json`, remote-only |
 | `copilot/` | Copilot Studio | `manifest.json`, `mcptools.json`, `intro.md`, `Color.png`, `Outline.png` |
 
