@@ -1,7 +1,7 @@
 {
   "source": {
     "repository": "AdgeAi/nexus",
-    "commit": "b7b54116e70cefc18f11dd80a2e0abedcbdbfb41"
+    "commit": "132a681bdacffc999a4d7d38ea569b871f0e3e5c"
   },
   "tools": [
     {
@@ -45,7 +45,7 @@
             ]
           },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous reply. Omit on the first page. Pass that exact nextCursor to fetch the next page. Do not invent a token.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous reply. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -76,7 +76,7 @@
     {
       "name": "nexus_list_insight_slices",
       "title": "Available Nexus insight slices",
-      "description": "Lists the Overview and Dashboard analytics a report can be built from, and what each one needs before it can be fetched: which filters are required, which metrics may be requested, where the numbers come from, and how far they can be trusted. Call this first when asked for competitive or performance analysis, so the right slice and filters are chosen before any data is pulled. It is a fixed curated catalog - it reads no organisation data, needs no organisation named, and will not describe anything outside the list it returns.",
+      "description": "Lists the Overview and Dashboard analytics a report can be built from, and what each one needs before it can be fetched: which filters are required, which metrics may be requested, where the numbers come from, and how far they can be trusted. Use it to choose the slice and filters for a competitive or performance analysis. It is a fixed curated catalog: it reads no organisation data and needs no organisation named.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -107,7 +107,7 @@
     {
       "name": "nexus_list_filter_options",
       "title": "Insight slice filter options",
-      "description": "Lists the values that can be passed for one insight slice's filters - industries, competitor brands, industry products, the Overview Scenario and Sub-category tags (the same lookup the Overview filters use, nothing hidden; each Sub-category names its Scenario), and the organisation's own connected platforms, accounts, account groups and products. Account groups are listed only when the web Account group filter shows, and only for the platforms passed in chosen.platforms. Call it after nexus_list_insight_slices and before fetching a slice, so a pull uses real values rather than guesses. Answers progressively: brand and product lists are scoped to an industry, so pass the industry back in `chosen` and call again to resolve the filters that depend on it. It reads only what the signed-in user may already see. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner.",
+      "description": "Lists the values that can be passed for one insight slice's filters - industries, competitor brands, industry products, the Overview Scenario and Sub-category tags (the same lookup the Overview filters use, nothing hidden; each Sub-category names its Scenario), and the organisation's own connected platforms, accounts, account groups and products. Use it to find the exact values a slice accepts. Account groups are listed only when the web Account group filter shows, and only for the platforms passed in chosen.platforms. Group-by values (groupByValues) are listed for chosen.groupBy over the chosen window, scoped to chosen.platforms when given. On an Overview slice it also lists focus: the Focus choices (dimension, value, creatives) of the unfocused Overview or Drilldown result already fetched for chosen.platforms and the chosen window. It only reads that cached result; when there is none, the answer says which result is missing. Answers progressively: brand and product lists are scoped to an industry, so a second call with the industry in `chosen` resolves the filters that depend on it. It reads only what the signed-in user may already see. List size: the default is a short summary; scope=complete returns up to 250 rows in one call, for a full list. When rows remain, the text gives their number and a nextCursor as cursor=<token>, which returns the next page. A narrower filter also shortens the list. A first read can take 30-90 seconds. Until it is ready the tool returns status pending with retryAfterSeconds; the same call returns the data once it is ready.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -129,7 +129,7 @@
               "dashboard.my_brand.kpi_trends",
               "overview.my_brand.topic_inventory"
             ],
-            "description": "Slice to list filter options for, from nexus_list_insight_slices."
+            "description": "Id of the slice to list filter options for, from the insight slice catalog."
           },
           "tenant": {
             "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
@@ -150,12 +150,12 @@
                 "type": "object",
                 "properties": {
                   "myIndustry": {
-                    "description": "Industry for the organisation's own brand. Pass the myIndustry option value from nexus_list_filter_options, or its label.",
+                    "description": "Industry for the organisation's own brand: a value or label from the myIndustry filter options.",
                     "type": "string",
                     "minLength": 1
                   },
                   "competitorsIndustry": {
-                    "description": "Industry to compare against. Pass the competitorsIndustry option value from nexus_list_filter_options, or its label.",
+                    "description": "Industry to compare against: a value or label from the competitorsIndustry filter options.",
                     "type": "string",
                     "minLength": 1
                   },
@@ -187,7 +187,7 @@
                     "minLength": 1
                   },
                   "platforms": {
-                    "description": "Own-brand platforms the user chose, or [\"all\"]. Needed before accountGroups can be listed: groups are listed for these platforms only.",
+                    "description": "Platforms the user chose, or [\"all\"]. Needed before accountGroups can be listed (groups are listed for these platforms only), and before focus on an own-brand slice. On a competitive slice, omitted focus platforms mean all. Also scopes groupByValues to the values these platforms have; omitted or [\"all\"] means every platform.",
                     "minItems": 1,
                     "type": "array",
                     "items": {
@@ -232,7 +232,7 @@
                     ]
                   },
                   "cursor": {
-                    "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+                    "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -252,7 +252,7 @@
             ]
           },
           "scope": {
-            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "description": "summary (default): a short first page. complete: the full list in one call, up to 250 rows. When rows remain, the text gives a nextCursor.",
             "anyOf": [
               {
                 "type": "string",
@@ -280,7 +280,7 @@
             ]
           },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -301,7 +301,7 @@
     {
       "name": "nexus_get_competitive_insights",
       "title": "Competitive insight pack",
-      "description": "Fetches Overview and Dashboard competitor analytics for one organisation - creative-output KPIs, trends, and topic breakdowns counted from public ad libraries. Call nexus_list_insight_slices then nexus_list_filter_options first, and pass the values they returned. Request only the slices and metrics needed. Numbers are public-ad-library counts, not spend or conversions. Competitor (COMP) Stick Rate is a different rule: the share of eligible competitor ads that stayed live for at least N days, where N is this organisation's Stick threshold - the average days its own Core ads took to reach 50 conversions, or the global average when fewer than 30 of its own ads got there. N is set per organisation and is not always 26; the Scope line names it and its source (tenant or global). Own-brand (Core) Stick Rate from nexus_get_brand_performance is a different rule, built on the organisation's own conversion settings; its definition comes with each value. It reads only what the signed-in user may already see. Platform: if the user did not name a platform, omit platforms - this tool asks which one. Never pick Meta or all for them. Pass [\"all\"] only when the user asked for every platform. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Dashboard KPI cards and trends are not paged. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "description": "Fetches Overview and Dashboard competitor analytics for one organisation - creative-output KPIs, trends, and topic breakdowns counted from public ad libraries. Takes one or more slices, with an industry, brands, platforms and a date window. Numbers are public-ad-library counts, not spend or conversions. Competitor (COMP) Stick Rate is a different rule: the share of eligible competitor creatives the brand scaled into the top 10% of its Meta ad library (at least the top 3 and at most the top 100 positions) for at least 5 days. The library orders ads by cumulative delivery, so it says what a brand scaled, not what converted. Only Meta ads have a rank; other platforms have no Stick Status. It compares a brand with its industry benchmark, not one brand with another. Own-brand (Core) Stick Rate is a different rule, built on the organisation's own conversion settings; its definition comes with each value. It reads only what the signed-in user may already see. Platform: platforms names the ad networks to cover, or [\"all\"] for every one. Without it the tool returns a question about the platform instead of assuming one. Date window: dateRange takes a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year); startDate and endDate (YYYY-MM-DD) set any other window. With neither, the tool returns a question about the period instead of assuming one. List size: the default is a short summary; scope=complete returns up to 250 rows in one call, for a full list. When rows remain, the text gives their number and a nextCursor as cursor=<token>, which returns the next page. A narrower filter also shortens the list. Dashboard KPI cards and trends are not paged. Optional focus narrows the Overview slices the way the web Overview Focus search does, with { dimension, value } pairs. Campaign focus is My Brand only and is reported as not applied here. Dashboard slices ignore focus. Optional adSource narrows the Overview slices to brand page or partnership ads, as the web Competitors Overview Ad source filter does. A partnership ad ran with a partner: a creator or another brand page. On own-brand data the partner is the ad's creator when one is recorded, else its sponsor page. On competitor data the Ad source filter keeps Meta ads only, whichever value is chosen, because only Meta ads name a page; it is not applied when the platforms leave Meta out. The Ad source filter (adSource) decides partnership by the sponsor page for now, so an ad with a creator and no sponsor page can still count as brand page. There is no Partner groupBy on competitor slices, as in the web Competitors Overview. A first read can take 30-90 seconds. Until it is ready the tool returns status pending with retryAfterSeconds; the same call returns the data once it is ready. Filter values the tool cannot use return invalid_filters, and a read that did not finish returns unavailable; neither carries figures.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -325,7 +325,7 @@
                 "overview.competitors.topic_weekly_assets"
               ]
             },
-            "description": "Competitive slices to fetch, from nexus_list_insight_slices. At least one."
+            "description": "Competitive slice ids to fetch, from the insight slice catalog. At least one."
           },
           "tenant": {
             "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
@@ -342,7 +342,7 @@
           "myIndustry": {
             "type": "string",
             "minLength": 1,
-            "description": "Industry for the organisation's own brand. Pass the myIndustry option value from nexus_list_filter_options, or its label."
+            "description": "Industry for the organisation's own brand: a value or label from the myIndustry filter options."
           },
           "myBrand": {
             "type": "string",
@@ -352,7 +352,7 @@
           "competitorsIndustry": {
             "type": "string",
             "minLength": 1,
-            "description": "Industry to compare against. Pass the competitorsIndustry option value from nexus_list_filter_options, or its label."
+            "description": "Industry to compare against: a value or label from the competitorsIndustry filter options."
           },
           "mainCompetitor": {
             "type": "string",
@@ -366,7 +366,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "Benchmark competitor brand names. Every brand listed here is combined into one blended benchmark column - topic slices sum them, KPI cards average them - so the result is a category aggregate, not a per-brand breakdown. Passing several brands here returns one bucket, not one row each. Never read a benchmark number as any single brand's behaviour; put a brand on mainCompetitor instead."
+            "description": "Benchmark competitor brand names. Every brand listed here is combined into one blended benchmark column - topic slices sum them, KPI cards average them - so the result is a category aggregate, not a per-brand breakdown. Several brands here return one bucket, not one row each. mainCompetitor and namedBrands give figures for a single brand."
           },
           "dateRange": {
             "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
@@ -405,7 +405,7 @@
             ]
           },
           "platforms": {
-            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] when the user explicitly asked for every platform. Omit when the user did not name one - the tool asks. Never fill a platform the user did not choose. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
+            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] for every platform. Without it the tool returns a question about the platform. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
             "anyOf": [
               {
                 "type": "array",
@@ -446,7 +446,7 @@
             ]
           },
           "subFeature": {
-            "description": "Keep only topics with these Sub_Feature tags, e.g. Presenter Type or Production Style. Values from nexus_list_filter_options. For creator, influencer or talent questions pass Presenter Type; for how an ad was shot (UGC, studio) pass Production Style. Topic titles read <sub_feature>;<value>, e.g. presenter type;influencer. A row names its subFeature and scenario when the data carries exactly one of each; otherwise read the tag from the topic title. Presenter Type (scenario Presenter) is who is on camera: influencer, actor, founder, narrator, product operator, professional authority. Creator, UGC creator and talent questions mean the Presenter Type value influencer. Production Style (scenario Background) is how it was shot: UGC, produced real world, digital creative, filming studio.",
+            "description": "Keep only topics with these Sub_Feature tags, e.g. Presenter Type or Production Style, as the tag filter options list them. Topic titles read <sub_feature>;<value>, e.g. presenter type;influencer. A row names its subFeature and scenario when the data carries exactly one of each; otherwise the topic title holds the tag. Presenter Type (scenario Presenter) is who is on camera: influencer, actor, founder, narrator, product operator, professional authority. Creator, UGC creator and talent questions mean the Presenter Type value influencer. Production Style (scenario Background) is how it was shot: UGC, produced real world, digital creative, filming studio.",
             "anyOf": [
               {
                 "type": "array",
@@ -461,12 +461,12 @@
             ]
           },
           "featureTimeFrame": {
+            "description": "Overview Section: Hook, Post-Hook, Full (whole video), or None. Empty means every section. Any other value is rejected.",
             "anyOf": [
               {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "minLength": 1
+                  "type": "string"
                 }
               },
               {
@@ -503,7 +503,7 @@
             ]
           },
           "scenario": {
-            "description": "Keep only topics in these Scenario groups, e.g. Presenter (who is on camera) or Background (how and where it was shot). Values from nexus_list_filter_options.",
+            "description": "Keep only topics in these Scenario groups, e.g. Presenter (who is on camera) or Background (how and where it was shot), as the tag filter options list them.",
             "anyOf": [
               {
                 "type": "array",
@@ -525,6 +525,57 @@
                   "type": "string",
                   "minLength": 1
                 }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "focus": {
+            "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 25,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dimension": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus dimension as listed, e.g. \"Presenter|Gender\" (the scope-line form \"Presenter / Gender\" works too). The part after | alone works when it is unique."
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus value as listed, e.g. \"Female\"."
+                    }
+                  },
+                  "required": [
+                    "dimension",
+                    "value"
+                  ]
+                },
+                "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adSource": {
+            "description": "Optional Ad source for the overview.competitors slices, as on the web Competitors Overview: brand (Brand page ads), partnership (Partnership ads) or all (the same as omitting it). Either value keeps Meta ads only, and is not applied when platforms leave Meta out. Dashboard slices have no ad source and report it as not applied.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "brand",
+                  "partnership"
+                ]
               },
               {
                 "type": "null"
@@ -563,7 +614,7 @@
             ]
           },
           "namedBrands": {
-            "description": "Brand names to return as their own rows, one per brand per topic, on top of the you / mainCompetitor / benchmark columns. Max 8. Each name must be a brand from nexus_list_filter_options (the same lists as myBrand, mainCompetitor and benchmark). This does not change brands[], which still filters role columns. A named brand with no data comes back as an explicit 0 row with coverage no_data. A named brand that is not on this page is listed on missingOnPage with a cursor - never treat a missing row as zero. Applies to topic comparison and weekly assets. Dashboard KPI cards stay role columns.",
+            "description": "Brand names to return as their own rows, one per brand per topic, on top of the you / mainCompetitor / benchmark columns. Max 8. Each name must be in the brand filter options (the same lists as myBrand, mainCompetitor and benchmark). This does not change brands[], which still filters role columns. A named brand with no data comes back as an explicit 0 row with coverage no_data. A named brand that is not on this page is listed on missingOnPage with a cursor, which is not a zero. Applies to topic comparison and weekly assets. Dashboard KPI cards stay role columns.",
             "anyOf": [
               {
                 "maxItems": 8,
@@ -580,7 +631,7 @@
             ]
           },
           "scope": {
-            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "description": "summary (default): a short first page. complete: the full list in one call, up to 250 rows. When rows remain, the text gives a nextCursor.",
             "anyOf": [
               {
                 "type": "string",
@@ -608,7 +659,7 @@
             ]
           },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -634,7 +685,7 @@
     {
       "name": "nexus_get_brand_performance",
       "title": "Own-brand performance pack",
-      "description": "Fetches Overview and Dashboard own-brand analytics for one organisation - spend, north-star efficiency, creative concentration, and topic performance measured from connected ad accounts. Call nexus_list_insight_slices then nexus_list_filter_options first, and pass platforms, products, and a date window. Platforms must be the ones the user named - if they did not name any, ask them first; pass [\"all\"] only when they asked for every platform. Pass accounts to narrow every slice to those ad accounts, as the dashboard account filter does. Pass accountGroups to narrow to the union of those account groups, as the dashboard Account group filter does; accounts then narrows within that union. Request only the slices and metrics needed. These figures are billed spend and measured conversions. Core Stick Rate card (own brand, metric stickRate): the percent of this organisation's creatives in the window that met its conversion setting (its weekly setting for a window of 30 days or less, otherwise its monthly setting) and beat its average ROAS for the window. Core Stick Rate trend (own brand, metric stickRate): for each day, the percent of that day's creatives that met this organisation's weekly conversion setting. The conversion settings are per organisation. 50 lifetime conversions is the per-creative Stick Status rule, not this percent. Each stickRate card and trend carries its own definition. Competitor (COMP) Stick Rate is a different rule: the share of eligible competitor ads that stayed live for at least N days, where N is this organisation's Stick threshold - the average days its own Core ads took to reach 50 conversions, or the global average when fewer than 30 of its own ads got there. N is set per organisation and is not always 26; the Scope line names it and its source (tenant or global). It reads only what the signed-in user may already see. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Dashboard KPI cards and trends are not paged. Optional device narrows the Overview topic slice on Google Demand Gen, PMax, Video and Display rows only; other platforms stay unfiltered, so never present a mixed-platform answer as device-only. Optional audienceSegment narrows the same slice the way the web Overview audience filter does. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner.",
+      "description": "Fetches Overview and Dashboard own-brand analytics for one organisation - spend, north-star efficiency, creative concentration, and topic performance measured from connected ad accounts. Takes one or more slices, platforms, products and a date window. platforms is required: named connected platforms, or [\"all\"] for every one. accounts narrows every slice to those ad accounts, as the dashboard account filter does. accountGroups narrows to the union of those account groups, as the dashboard Account group filter does; accounts then narrows within that union. These figures are billed spend and measured conversions. Core Stick Rate card (own brand, metric stickRate): the percent of this organisation's creatives in the window that met its conversion setting (its weekly setting for a window of 30 days or less, otherwise its monthly setting) and beat its average ROAS for the window. Core Stick Rate trend (own brand, metric stickRate): for each day, the percent of that day's creatives that met this organisation's weekly conversion setting. The conversion settings are per organisation. 50 lifetime conversions is the per-creative Stick Status rule, not this percent. Each stickRate card and trend carries its own definition. Competitor (COMP) Stick Rate is a different rule: the share of eligible competitor creatives the brand scaled into the top 10% of its Meta ad library (at least the top 3 and at most the top 100 positions) for at least 5 days. The library orders ads by cumulative delivery, so it says what a brand scaled, not what converted. Only Meta ads have a rank; other platforms have no Stick Status. It compares a brand with its industry benchmark, not one brand with another. It reads only what the signed-in user may already see. Date window: dateRange takes a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year); startDate and endDate (YYYY-MM-DD) set any other window. With neither, the tool returns a question about the period instead of assuming one. List size: the default is a short summary; scope=complete returns up to 250 rows in one call, for a full list. When rows remain, the text gives their number and a nextCursor as cursor=<token>, which returns the next page. A narrower filter also shortens the list. Dashboard KPI cards and trends are not paged. Optional device narrows the Overview topic slice on Google Demand Gen, PMax, Video and Display rows only; other platforms stay unfiltered, so a mixed-platform answer is not device-only. Optional audienceSegment narrows the same slice the way the web Overview audience filter does. Optional focus narrows the same slice the way the web Overview Focus search does, with { dimension, value } pairs. Dashboard slices report focus as not applied. Optional adSource narrows the same slice to brand page or partnership ads, as the web Overview Ad source filter does. A partnership ad ran with a partner: a creator or another brand page. On own-brand data the partner is the ad's creator when one is recorded, else its sponsor page. On competitor data the Ad source filter keeps Meta ads only, whichever value is chosen, because only Meta ads name a page; it is not applied when the platforms leave Meta out. The Ad source filter (adSource) decides partnership by the sponsor page for now, so an ad with a creator and no sponsor page can still count as brand page. groupBy Partner with groupByValues (partner ids) narrows the topic slice to those partners' ads. Topic rows are not split per partner; one call per partner id gives topics by partner. Partner values read as the partner name, Unknown partner when it has none, or No partner. A first read can take 30-90 seconds. Until it is ready the tool returns status pending with retryAfterSeconds; the same call returns the data once it is ready.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -656,7 +707,7 @@
                 "overview.my_brand.topic_inventory"
               ]
             },
-            "description": "Own-brand slices to fetch, from nexus_list_insight_slices. At least one."
+            "description": "Own-brand slice ids to fetch, from the insight slice catalog. At least one."
           },
           "tenant": {
             "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
@@ -677,10 +728,10 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "Connected ad platforms the user chose, from nexus_list_filter_options, or [\"all\"] when they asked for every connected platform. If the user did not name a platform, ask them before calling - never fill one in, and never treat a dashboard default as their choice."
+            "description": "Connected ad platforms the user chose, as the platform filter options list them, or [\"all\"] for every connected platform. Required: there is no default."
           },
           "accounts": {
-            "description": "Ad account names from nexus_list_filter_options (my-brand accounts). Narrows every slice to those accounts. With accountGroups, keeps only these accounts inside the groups. Omit for every connected ad account.",
+            "description": "Ad account names from the my-brand account filter options. Narrows every slice to those accounts. With accountGroups, keeps only these accounts inside the groups. Omit for every connected ad account.",
             "anyOf": [
               {
                 "type": "array",
@@ -695,7 +746,7 @@
             ]
           },
           "accountGroups": {
-            "description": "Account group ids from nexus_list_filter_options (accountGroups), as listed, e.g. \"meta:US\"; case does not matter. Narrows every slice to the ad accounts in any of the named groups (their union). Each group must be on a platform passed in platforms, and named accounts must belong to one of the groups. Only for organisations whose accountGroups option is listed. Blank items are ignored, like any omitted optional input. Omit for every account.",
+            "description": "Account group ids from the accountGroups filter options, as listed, e.g. \"meta:US\"; case does not matter. Narrows every slice to the ad accounts in any of the named groups (their union). Each group must be on a platform passed in platforms, and named accounts must belong to one of the groups. Only for organisations whose accountGroups option is listed. Blank items are ignored, like any omitted optional input. Omit for every account.",
             "anyOf": [
               {
                 "type": "array",
@@ -716,7 +767,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "Connected products, from nexus_list_filter_options, or [\"all\"] alone for every product. \"all\" always means every product, never a single product code, and cannot be combined with named products."
+            "description": "Connected products from the product filter options, or [\"all\"] alone for every product. \"all\" means every product, not a product code, and cannot be combined with named products."
           },
           "dateRange": {
             "description": "Catalog preset id or leftover token (7d, 30d, 90d, 12m). Omit when the user did not name a window.",
@@ -755,7 +806,7 @@
             ]
           },
           "groupBy": {
-            "description": "Required when overview.my_brand.topic_inventory is requested.",
+            "description": "Required when overview.my_brand.topic_inventory is requested. Partner groups by the partner that ran each partnership ad; its values are in the groupByValues filter options.",
             "anyOf": [
               {
                 "type": "string",
@@ -781,12 +832,12 @@
             ]
           },
           "featureTimeFrame": {
+            "description": "Overview Section: Hook, Post-Hook, Full (whole video), or None. Empty means every section. Any other value is rejected.",
             "anyOf": [
               {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "minLength": 1
+                  "type": "string"
                 }
               },
               {
@@ -837,6 +888,7 @@
             ]
           },
           "groupByValues": {
+            "description": "Values of groupBy, verbatim from the groupByValues filter options. For Partner each value is a partner id whose label is the partner name; the slice then covers only those partners' ads.",
             "anyOf": [
               {
                 "type": "array",
@@ -884,6 +936,57 @@
               }
             ]
           },
+          "focus": {
+            "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 25,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dimension": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus dimension as listed, e.g. \"Presenter|Gender\" (the scope-line form \"Presenter / Gender\" works too). The part after | alone works when it is unique."
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus value as listed, e.g. \"Female\"."
+                    }
+                  },
+                  "required": [
+                    "dimension",
+                    "value"
+                  ]
+                },
+                "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adSource": {
+            "description": "Optional Ad source for overview.my_brand.topic_inventory, as on the web Overview: brand (Brand page ads), partnership (Partnership ads) or all (the same as omitting it). Dashboard slices have no ad source and report it as not applied.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "brand",
+                  "partnership"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "metrics": {
             "description": "Metric names to keep. Dashboard slices use the catalog names; the Overview slice uses this organisation's KPI catalog.",
             "anyOf": [
@@ -900,7 +1003,7 @@
             ]
           },
           "scope": {
-            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "description": "summary (default): a short first page. complete: the full list in one call, up to 250 rows. When rows remain, the text gives a nextCursor.",
             "anyOf": [
               {
                 "type": "string",
@@ -928,7 +1031,7 @@
             ]
           },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -951,7 +1054,7 @@
     {
       "name": "nexus_get_industry_overview",
       "title": "Industry overview",
-      "description": "Profiles one industry: how much public creative the category carries, when that data was last refreshed, and which brands run the most of it, ranked by creative volume in the requested window with each brand's share, on the platforms the user chose. Call this first for a category question such as \"what is happening in cosmetics\" - it needs no brand names, and its answer supplies the ones nexus_get_competitive_insights requires. Numbers are public-ad-library counts, never spend or conversions. It reads only industries the signed-in user may already see. Platform: if the user did not name a platform, omit platforms - this tool asks which one. Never pick Meta or all for them. Pass [\"all\"] only when the user asked for every platform. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "description": "Profiles one industry: how much public creative the category carries, when that data was last refreshed, and which brands run the most of it, ranked by creative volume in the requested window with each brand's share, on the chosen platforms. Use it for a category question such as \"what is happening in cosmetics\": it needs no brand names, and its answer lists the brands of the category. Numbers are public-ad-library counts, not spend or conversions. It reads only industries the signed-in user may already see. Platform: platforms names the ad networks to cover, or [\"all\"] for every one. Without it the tool returns a question about the platform instead of assuming one. Date window: dateRange takes a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year); startDate and endDate (YYYY-MM-DD) set any other window. With neither, the tool returns a question about the period instead of assuming one. List size: the default is a short summary; scope=complete returns up to 250 rows in one call, for a full list. When rows remain, the text gives their number and a nextCursor as cursor=<token>, which returns the next page. A narrower filter also shortens the list. A first read can take 30-90 seconds. Until it is ready the tool returns status pending with retryAfterSeconds; the same call returns the data once it is ready. Filter values the tool cannot use return invalid_filters, and a read that did not finish returns unavailable; neither carries figures.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -964,7 +1067,7 @@
           "industry": {
             "type": "string",
             "minLength": 1,
-            "description": "Industry to profile. Pass the myIndustry or competitorsIndustry option value from nexus_list_filter_options, or its label."
+            "description": "Industry to profile: a value or label from the myIndustry or competitorsIndustry filter options."
           },
           "tenant": {
             "description": "Organisation the user asked about, as they wrote it - a name, a partial name, or an id. Omit it when they did not name one; the tool then answers for their organisation, or asks which one to use.",
@@ -979,7 +1082,7 @@
             ]
           },
           "platforms": {
-            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] when the user explicitly asked for every platform. Omit when the user did not name one - the tool asks. Never fill a platform the user did not choose. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
+            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] for every platform. Without it the tool returns a question about the platform. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
             "anyOf": [
               {
                 "type": "array",
@@ -1029,7 +1132,7 @@
             ]
           },
           "scope": {
-            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "description": "summary (default): a short first page. complete: the full list in one call, up to 250 rows. When rows remain, the text gives a nextCursor.",
             "anyOf": [
               {
                 "type": "string",
@@ -1057,7 +1160,7 @@
             ]
           },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -1070,7 +1173,7 @@
             ]
           },
           "brands": {
-            "description": "Brand names to always include. Max 8. A brand the industry does not list comes back with coverage no_data. A ranked brand that is not on this page comes back with coverage not_in_page and its rank. Neither is a zero you should invent.",
+            "description": "Brand names to always include. Max 8. A brand the industry does not list comes back with coverage no_data. A ranked brand that is not on this page comes back with coverage not_in_page and its rank; that is not a zero.",
             "anyOf": [
               {
                 "maxItems": 8,
@@ -1123,7 +1226,7 @@
     {
       "name": "nexus_list_personas",
       "title": "Personas",
-      "description": "Lists the audiences one organisation is currently targeting - its persona library, highest spend first. Each persona carries who they are, the pain points and motivations they respond to, and the spend, ad count, average run length and competitor count behind them. Use it to answer \"who does <organisation> target\" and any question about the audiences themselves. For the creative angles written for those audiences, use nexus_get_recent_opportunities instead. Each persona is labelled as on the Adge Personas page: Core (from the organisation itself), Industry (suggested from its industry) or My brand (an industry persona built on the organisation's own ads); every saved persona has one of these labels, older ones included. Industry and My brand personas also name their industry as the Personas page shows it, or say \"industry name not recorded\" when the saved record does not include an industry name; its age or the reason it is absent cannot be determined from these fields. Do not guess an industry or a cause such as old data. Core personas read just Core in the text; some carry a saved industry in the structured industry field and some do not, and a null there says nothing about their age or source. Both approved personas and new suggestions awaiting review are returned, each marked with its status; rejected personas and ones the organisation has removed are not. It reads only what the signed-in user may already see and generates nothing.",
+      "description": "Lists the audiences one organisation is currently targeting - its persona library, highest spend first. Each persona carries who they are, the pain points and motivations they respond to, and the spend, ad count, average run length and competitor count behind them. Use it to answer \"who does <organisation> target\" and any question about the audiences themselves. Each persona is labelled as on the Adge Personas page: Core (from the organisation itself), Industry (suggested from its industry) or My brand (an industry persona built on the organisation's own ads); every saved persona has one of these labels, older ones included. Industry and My brand personas also name their industry as the Personas page shows it, or say \"industry name not recorded\" when the saved record does not include an industry name; its age or the reason it is absent cannot be determined from these fields. Core personas read just Core in the text; some carry a saved industry in the structured industry field and some do not, and a null there says nothing about their age or source. Both approved personas and new suggestions awaiting review are returned, each marked with its status; rejected personas and ones the organisation has removed are not. It reads only what the signed-in user may already see and generates nothing.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -1151,7 +1254,7 @@
     {
       "name": "nexus_list_creative_examples",
       "title": "Creative example URLs",
-      "description": "A small gallery of example creatives with thumbnails and links. For tags, verbal hooks, on-screen text, duplications or full lists, use nexus_get_topic_drilldown. Returns the top creatives for one organisation, with URLs and the meaning a deck needs. Choose my-brand or competitor, optionally a topic, and a date window. limit defaults to 10 and cannot exceed 25. Each row includes thumbnailUrl, creativeUrl, objectType, hash, adName, and adLibUrl when the id is numeric. Own-brand rows also include first seen to last seen, platform, hook overlay, ad copy, spend, CTR, ROAS, duplications, and ads. Competitor rows include platform, first seen to last seen, competitor, duplications (Assets), ads, ad-days (days), days per asset, daysLive and Stick Status, and the result names the Stick threshold. Stick Status is the UI Drilldown's per-creative rule, judged against N, the organisation's Stick threshold the result names: proven when one of the creative's ads stayed live at least N days (its longest single ad, counted from that ad's first day ever seen to its last day seen, capped at the window end); else stillRunning when any of its ads was seen on the window end (or on the newest data day, when the window ends after it); else stoppedEarly. It is null when the organisation has no threshold. Counts are per ad ID. Optional stickStatus (competitor side) keeps only those statuses, before the row cap. Counts of 1 are included. Optional sort is assets, days, or daysPerAsset, applied before the row cap. Omit it to keep the current order. Optional device narrows side my-brand on Google Demand Gen, PMax, Video and Display rows only (other platforms stay unfiltered); side competitor does not apply it and says so. Optional audienceSegment narrows side my-brand the way the web Overview audience filter does; side competitor does not apply it and says so. When the call names a topic, the result includes that topic title. For competitor creatives, pass industry when the user named a category, and mainCompetitor or benchmark when they named brands, using values from nexus_list_filter_options. Brand values are slugs such as simplyguitar_us; there are no brand labels. Missing brands are filled the way the workspace fills them. side my-brand reads the organisation's connected ad accounts; use it when the user asks about their own ads or how they perform. side competitor reads public ad libraries, and that includes the organisation's own brand: when the user asks for their brand as it appears in the ad library, or next to competitors, call side competitor with bucket you, or bucket all to rank My Brand with competitors in one list. When no industry is named and the organisation has several, or a named value is not recognised, the result is needs_competitors with pre-selected choices: show them to the user or call again with values they confirm. Hosts that support MCP Apps render the gallery at ui://nexus/creatives. Hosts that do not still receive this text and the URLs. No file bytes and no server-rendered HTML. Do not describe or analyze the media. Use only the rows returned. If the host can show images, draw thumbnail cards in the thread. A video card is the still poster from thumbnailUrl plus a link to creativeUrl. The in-thread card does not play the mp4. If the user asked for a slideshow, or the host cannot show images, build one HTML artifact the user can keep. A slideshow is one creative per slide. Otherwise a card grid. Video: a video element with creativeUrl as the source, thumbnailUrl as the poster, and controls. Image: thumbnailUrl is the preview, creativeUrl is the full-size link. When adLibUrl is non-empty, add an \"Open in ad library\" link. Every card exposes creativeUrl as a link the user can open or copy. It reads only what the signed-in user may already see, and it does not attach URLs to insight packs. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "description": "A small gallery of example creatives with thumbnails and links: the top creatives for one organisation. Takes a side (my-brand or competitor), an optional topic, and a date window. limit defaults to 10 and cannot exceed 25. Each row includes thumbnailUrl, creativeUrl, objectType, hash, adName, and adLibUrl when the id is numeric. Own-brand rows also include first seen to last seen, platform, hook overlay, ad copy, spend, CTR, ROAS, duplications, and ads. Competitor rows include platform, first seen to last seen, competitor, duplications (Assets), ads, ad-days (days), days per asset, daysLive and Stick Status, and the result names the Stick rule. Stick Status is the UI Drilldown's per-creative rule: proven when one of the creative's ads spent at least 5 days in its brand's top Meta ad library tier (top 10% of the ads ranked that day), counting ranks up to the window end; else stillRunning when any of its ads was seen on the window end (or on the newest data day, when the window ends after it); else stoppedEarly. It is null for a creative with no Meta rank (every non-Meta creative) and when the Stick rule could not be read. Optional stickStatus (competitor side) keeps only those statuses, before the row cap. Counts of 1 are included. Optional sort is assets, days, or daysPerAsset, applied before the row cap. Optional device narrows side my-brand on Google Demand Gen, PMax, Video and Display rows only (other platforms stay unfiltered); side competitor ignores it and says so. Optional audienceSegment narrows side my-brand the way the web Overview audience filter does; side competitor ignores it and says so. Optional focus is accepted on either side but not applied, and the result says so. Optional adSource keeps brand page or partnership ads on both sides, as the web Overview Ad source filter does. A partnership ad ran with a partner: a creator or another brand page. On own-brand data the partner is the ad's creator when one is recorded, else its sponsor page. On competitor data the Ad source filter keeps Meta ads only, whichever value is chosen, because only Meta ads name a page; it is not applied when the platforms leave Meta out. The Ad source filter (adSource) decides partnership by the sponsor page for now, so an ad with a creator and no sponsor page can still count as brand page. Rows carry no partner name. When the call names a topic, the result includes that topic title. On side competitor, industry sets the category, and mainCompetitor and benchmark set the brands. Brand values are slugs such as simplyguitar_us; there are no brand labels. Missing brands are filled the way the workspace fills them. Side my-brand reads the organisation's connected ad accounts: its own ads and how they perform. Side competitor reads public ad libraries, and that includes the organisation's own brand: bucket you returns that brand as it appears in the ad library, and bucket all ranks My Brand with competitors in one list. When no industry is named and the organisation has several, or a named value is not recognised, the result is needs_competitors with pre-selected choices. Hosts that support MCP Apps render the gallery at ui://nexus/creatives. Other hosts receive the text and the URLs. No file bytes and no server-rendered HTML. It reads only what the signed-in user may already see. Date window: dateRange takes a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year); startDate and endDate (YYYY-MM-DD) set any other window. With neither, the tool returns a question about the period instead of assuming one. A first read can take 30-90 seconds. Until it is ready the tool returns status pending with retryAfterSeconds; the same call returns the data once it is ready. Filter values the tool cannot use return invalid_filters, and a read that did not finish returns unavailable; neither carries figures.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -1259,7 +1362,7 @@
             ]
           },
           "industry": {
-            "description": "Competitor side only. The industry to read, as a competitorsIndustry value or label from nexus_list_filter_options. Omit it when the user did not name one; the tool then uses the organisation's only industry, or asks.",
+            "description": "Competitor side only. The industry to read: a value or label from the competitorsIndustry filter options. Without it the tool uses the organisation's only industry, or returns the choices.",
             "anyOf": [
               {
                 "type": "string",
@@ -1272,7 +1375,7 @@
             ]
           },
           "mainCompetitor": {
-            "description": "Competitor side only. One brand the user named, as a brand value from nexus_list_filter_options for that industry. Brand values are slugs such as simplyguitar_us; there are no labels. Pass it without benchmark for that one brand's top creatives.",
+            "description": "Competitor side only. One brand value from the brand filter options of that industry. Brand values are slugs such as simplyguitar_us; there are no labels. Without benchmark the result is that one brand's top creatives.",
             "anyOf": [
               {
                 "type": "string",
@@ -1285,7 +1388,7 @@
             ]
           },
           "benchmark": {
-            "description": "Competitor side only. Brands to compare against, as brand values from nexus_list_filter_options. At most 150. Omit it to use the saved benchmark, or every brand in the industry.",
+            "description": "Competitor side only. Brands to compare against, from the brand filter options. At most 150. Omit it to use the saved benchmark, or every brand in the industry.",
             "anyOf": [
               {
                 "maxItems": 150,
@@ -1319,7 +1422,7 @@
             ]
           },
           "chooseCompetitors": {
-            "description": "For the gallery picker only. Never set it.",
+            "description": "Used by the gallery picker.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -1369,6 +1472,41 @@
               }
             ]
           },
+          "focus": {
+            "description": "Accepted but not applied: creative examples do not read the Focus filter, and the result says so.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 25,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dimension": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus dimension as listed, e.g. \"Presenter|Gender\" (the scope-line form \"Presenter / Gender\" works too). The part after | alone works when it is unique."
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus value as listed, e.g. \"Female\"."
+                    }
+                  },
+                  "required": [
+                    "dimension",
+                    "value"
+                  ]
+                },
+                "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "audienceSegment": {
             "description": "Optional audience segments, as in the web Overview: \"new audience\" (Prospecting), \"existing customers\" (Retargeting), \"unclassified\" (Unclassified). side my-brand: narrows the examples. side competitor: not applied, because ad-library data has no audience segment. Omit, or pass all three, for every segment; \"all\" is not accepted.",
             "anyOf": [
@@ -1377,6 +1515,22 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adSource": {
+            "description": "Optional Ad source, both sides, as on the web Overview: brand (Brand page ads), partnership (Partnership ads) or all (the same as omitting it). On side competitor either value keeps Meta ads only. Rows do not name a partner.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "brand",
+                  "partnership"
+                ]
               },
               {
                 "type": "null"
@@ -1392,7 +1546,7 @@
     {
       "name": "nexus_get_topic_drilldown",
       "title": "Topic drilldown (per-idea data)",
-      "description": "Tags, verbal hooks, on-screen text, headlines and duplications per idea as data, paged for analysis or export. No thumbnails or links. To SHOW example creatives, use nexus_list_creative_examples. One row per idea (all versions of one creative): one ad id, brand, platform, format, first and last seen, lifespanDays (first seen to last seen, both included; lifetime, not capped to the window, with startedBeforeWindow when it began before the window start), Stick Status and daysLive, days (ad-days summed across the idea's ads, not the lifespan), assets (duplications), versionCount (ads per idea), days per asset, verbal hook (full voice-over transcription), on-screen text, post headline and copy, angle, pain point, motivation, concepts, personalities, target audience, sequence, products, product tags, offer tags with where each was found (on-screen, voice-over or post copy, when the tag's scenario names it; no-offer values left out) and topics (automatic tags from every scenario). Each tag field takes what the Explore drilldown drawer shows (industry automatic tags and the brand's manual tags), and the brand's automatic tags only when that is empty. Topics combine both. Tags do not change with how many brands the call names. Missing values are omitted. Count ideas used once from versionCount 1, and topics covered from topics. Ideas are grouped by creative hash, so near-identical creatives can be separate ideas. Pass fields to return only the columns needed, so more ideas fit on each page. Stick Status is the UI Drilldown's per-creative rule, judged against N, the organisation's Stick threshold the result names: proven when one of the creative's ads stayed live at least N days (its longest single ad, counted from that ad's first day ever seen to its last day seen, capped at the window end); else stillRunning when any of its ads was seen on the window end (or on the newest data day, when the window ends after it); else stoppedEarly. It is null when the organisation has no threshold. Counts are per ad ID. Optional filters, as on the UI Drilldown: stickStatus keeps only those statuses and adType only those ad types (Video, Image, Carousel); both apply before paging. Device and audienceSegment are not applied here: this data has neither, and the result says so when one is named. Pick competitor brands the way nexus_list_creative_examples does: industry, mainCompetitor, benchmark or bucket, with values from nexus_list_filter_options. Omit topic for every idea in the window. Long text is cut at 1500 characters and named in truncatedFields. It reads only what the signed-in user may already see. Platform: if the user did not name a platform, omit platforms - this tool asks which one. Never pick Meta or all for them. Pass [\"all\"] only when the user asked for every platform. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "description": "Tags, verbal hooks, on-screen text, headlines and duplications per competitor idea as data, paged for analysis or export. Without thumbnails or links. One row per idea (all versions of one creative): one ad id, brand, platform, format, first and last seen, lifespanDays (first seen to last seen, both included; lifetime, not capped to the window, with startedBeforeWindow when it began before the window start), Stick Status and daysLive, rank (Meta ad library position on the latest scrape day in the window, lower is better, as the Explore drawer's Rank; null for non-Meta ideas) and rankChange (earliest minus latest rank in the window, positive climbed), days (ad-days summed across the idea's ads, not the lifespan), assets (duplications), versionCount (ads per idea), days per asset, verbal hook (full voice-over transcription), on-screen text, post headline and copy, angle, pain point, motivation, concepts, personalities, target audience, sequence, products, product tags, offer tags with where each was found (on-screen, voice-over or post copy, when the tag's scenario names it; no-offer values left out) and topics (automatic tags from every scenario). Each tag field takes what the Explore drilldown drawer shows (industry automatic tags and the brand's manual tags), and the brand's automatic tags only when that is empty. Topics combine both. Tags are the same however many brands the call names. Missing values are omitted. versionCount 1 marks an idea used once. Ideas are grouped by creative hash, so near-identical creatives can be separate ideas. fields limits the answer to the named columns, so more ideas fit on each page. Stick Status is the UI Drilldown's per-creative rule: proven when one of the creative's ads spent at least 5 days in its brand's top Meta ad library tier (top 10% of the ads ranked that day), counting ranks up to the window end; else stillRunning when any of its ads was seen on the window end (or on the newest data day, when the window ends after it); else stoppedEarly. It is null for a creative with no Meta rank (every non-Meta creative) and when the Stick rule could not be read. Optional filters, as on the UI Drilldown: stickStatus keeps only those statuses and adType only those ad types (Video, Image, Carousel); both apply before paging. Device and audienceSegment are not applied here: this data has neither, and the result says so when one is named. Optional focus narrows the ideas the way the web topic detail does (AND-joined with the topic), with { dimension, value } pairs. Campaign focus is My Brand only and is reported as not applied. There is no Ad source filter here, and ideas carry no partnership-ad partner. industry, mainCompetitor, benchmark and bucket choose the competitor brands. Without topic, every idea in the window is returned. Long text is cut at 1500 characters and named in truncatedFields. It reads only what the signed-in user may already see. Platform: platforms names the ad networks to cover, or [\"all\"] for every one. Without it the tool returns a question about the platform instead of assuming one. Date window: dateRange takes a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year); startDate and endDate (YYYY-MM-DD) set any other window. With neither, the tool returns a question about the period instead of assuming one. List size: the default is a short summary; scope=complete returns up to 250 rows in one call, for a full list. When rows remain, the text gives their number and a nextCursor as cursor=<token>, which returns the next page. A narrower filter also shortens the list. A first read can take 30-90 seconds. Until it is ready the tool returns status pending with retryAfterSeconds; the same call returns the data once it is ready. Filter values the tool cannot use return invalid_filters, and a read that did not finish returns unavailable; neither carries figures.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -1427,7 +1581,7 @@
             ]
           },
           "industry": {
-            "description": "The industry to read, as a competitorsIndustry value or label from nexus_list_filter_options. Omit it when the user did not name one; the tool uses the organisation's only industry, or asks.",
+            "description": "The industry to read: a value or label from the competitorsIndustry filter options. Without it the tool uses the organisation's only industry, or returns the choices.",
             "anyOf": [
               {
                 "type": "string",
@@ -1440,7 +1594,7 @@
             ]
           },
           "mainCompetitor": {
-            "description": "One brand value from nexus_list_filter_options for that industry, such as natwest_uk.",
+            "description": "One brand value from the brand filter options of that industry, such as natwest_uk.",
             "anyOf": [
               {
                 "type": "string",
@@ -1523,7 +1677,7 @@
             ]
           },
           "platforms": {
-            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] when the user explicitly asked for every platform. Omit when the user did not name one - the tool asks. Never fill a platform the user did not choose. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
+            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] for every platform. Without it the tool returns a question about the platform. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
             "anyOf": [
               {
                 "type": "array",
@@ -1607,6 +1761,41 @@
               }
             ]
           },
+          "focus": {
+            "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 25,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dimension": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus dimension as listed, e.g. \"Presenter|Gender\" (the scope-line form \"Presenter / Gender\" works too). The part after | alone works when it is unique."
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus value as listed, e.g. \"Female\"."
+                    }
+                  },
+                  "required": [
+                    "dimension",
+                    "value"
+                  ]
+                },
+                "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "adType": {
             "description": "Keep only these ad types, the values of the UI Drilldown's Ad Type filter: Video, Image, Carousel. Omit for every type.",
             "anyOf": [
@@ -1646,6 +1835,8 @@
                     "startedBeforeWindow",
                     "daysLive",
                     "stickStatus",
+                    "rank",
+                    "rankChange",
                     "days",
                     "assets",
                     "versionCount",
@@ -1674,7 +1865,7 @@
             ]
           },
           "scope": {
-            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "description": "summary (default): a short first page. complete: the full list in one call, up to 250 rows. When rows remain, the text gives a nextCursor.",
             "anyOf": [
               {
                 "type": "string",
@@ -1702,7 +1893,7 @@
             ]
           },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -1720,7 +1911,7 @@
     {
       "name": "nexus_get_drilldown_creatives",
       "title": "Drilldown creatives (text-rule filters)",
-      "description": "Drilldown rows for the organisation's own ads (side my-brand, Core) or its competitors (side competitor, Comp), filtered by the same Advanced Filter text rules as the Nexus Drilldown page: the same filters give the same rows in the same order. Use it to pull the ads whose on-screen text, voice-over, visual description, headline or copy contains or excludes a word or phrase. includes is a case-insensitive substring match; excludes drops rows containing the text; equals compares the whole value. Rules join with and / or, and binds tighter. Hook is a hash id: for hook text use Exact Text Overlay (Hook) or Exact Voice Over (Hook). Metric rules are not supported. Pages are 48 rows, as on the page; pass nextCursor for more. My-brand rows carry Spend and the sort KPI by default, under the organisation's KPI names; pass kpis for more columns. Competitor rows apply Products to Compare as the page does (every product of the industry). For tags and per-idea data without text rules, use nexus_get_topic_drilldown. Read-only. It reads only what the signed-in user may already see. Platform: if the user did not name a platform, omit platforms - this tool asks which one. Never pick Meta or all for them. Pass [\"all\"] only when the user asked for every platform. Date window: if the user named a period that matches a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year), pass that id as dateRange. If they named a window that is not a preset, infer startDate and endDate as YYYY-MM-DD. If they did not specify a window, omit dateRange and the dates - this tool will ask. Never invent last_90_days or 90d. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "description": "Drilldown rows for the organisation's own ads (side my-brand, Core) or its competitors (side competitor, Comp), filtered by the same Advanced Filter text rules as the Nexus Drilldown page: the same filters give the same rows in the same order. Use it to pull the ads whose on-screen text, voice-over, visual description, headline or copy contains or excludes a word or phrase. includes is a case-insensitive substring match; excludes drops rows containing the text; equals compares the whole value. Rules join with and / or, and binds tighter. Hook is a hash id; the hook text fields are Exact Text Overlay (Hook) and Exact Voice Over (Hook). Metric rules are not supported. Pages are 48 rows, as on the page; nextCursor returns the next one. My-brand rows carry Spend and the sort KPI by default, under the organisation's KPI names; kpis adds more columns. Competitor rows apply Products to Compare as the page does (every product of the industry). Optional focus narrows either side the way the Drilldown Focus search does, with { dimension, value } pairs; campaign focus applies on my-brand only. Each row names its partner (partner.name and partner.id); adSource keeps brand page or partnership ads, and groupBy Partner splits rows by partner. A partnership ad ran with a partner: a creator or another brand page. On own-brand data the partner is the ad's creator when one is recorded, else its sponsor page. On competitor data the Ad source filter keeps Meta ads only, whichever value is chosen, because only Meta ads name a page; it is not applied when the platforms leave Meta out. The Ad source filter (adSource) decides partnership by the sponsor page for now, so an ad with a creator and no sponsor page can still count as brand page. My-brand rows carry isAdgeMade (whether Adge made an ad on the row); adgeMade keeps only the ads Adge made, or only the others. Competitor rows grouped by Hash alone carry rank (the creative's Meta ad library position on the latest scrape day in the window, lower is better, as the Explore drawer's Rank) and rankChange (earliest minus latest rank in the window, positive climbed); both null for non-Meta creatives. They read every ad of the creative in the window under the row's brand, whatever the rules and adSource are. Other groupings and my-brand rows leave them out. Read-only. It reads only what the signed-in user may already see. Platform: platforms names the ad networks to cover, or [\"all\"] for every one. Without it the tool returns a question about the platform instead of assuming one. Date window: dateRange takes a catalog preset (last_7_days, last_14_days, last_30_days, last_90_days, last_year, q4_holiday, back_to_school, labor_day, fall_prime, halloween, singles_day, black_friday, christmas_gifting, new_year); startDate and endDate (YYYY-MM-DD) set any other window. With neither, the tool returns a question about the period instead of assuming one. A first read can take 30-90 seconds. Until it is ready the tool returns status pending with retryAfterSeconds; the same call returns the data once it is ready. Filter values the tool cannot use return invalid_filters, and a read that did not finish returns unavailable; neither carries figures.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -1751,7 +1942,7 @@
             "description": "my-brand reads the organisation's own ads (Core); competitor reads competitor ads (Comp)."
           },
           "platforms": {
-            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] when the user explicitly asked for every platform. Omit when the user did not name one - the tool asks. Never fill a platform the user did not choose. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
+            "description": "Ad networks the numbers cover: meta, google, tiktok, or [\"all\"] for every platform. Without it the tool returns a question about the platform. On competitor data, google is every ad the brand runs in the Google Ads Transparency Center, the source the UI labels YouTube: YouTube video, and also Search, Display and Gmail ads, so images and text ads, not YouTube only.",
             "anyOf": [
               {
                 "type": "array",
@@ -1801,7 +1992,7 @@
             ]
           },
           "industry": {
-            "description": "Competitor side: a competitorsIndustry value or label from nexus_list_filter_options.",
+            "description": "Competitor side: a value or label from the competitorsIndustry filter options.",
             "anyOf": [
               {
                 "type": "string",
@@ -1814,7 +2005,7 @@
             ]
           },
           "mainCompetitor": {
-            "description": "Competitor side: one brand value from nexus_list_filter_options for that industry.",
+            "description": "Competitor side: one brand value from the brand filter options of that industry.",
             "anyOf": [
               {
                 "type": "string",
@@ -1827,7 +2018,7 @@
             ]
           },
           "benchmark": {
-            "description": "Competitor side: brand values to compare against. At most 150. Omit both mainCompetitor and benchmark for the saved brands. Drilldown needs both, so pass benchmark whenever you pass mainCompetitor.",
+            "description": "Omit both mainCompetitor and benchmark for the saved brands. Drilldown needs both, so mainCompetitor goes with benchmark.",
             "anyOf": [
               {
                 "maxItems": 150,
@@ -1844,7 +2035,7 @@
             ]
           },
           "accounts": {
-            "description": "My-brand side: ad account names from nexus_list_filter_options. Omit for every connected ad account.",
+            "description": "My-brand side: ad account names from the account filter options. Omit for every connected ad account.",
             "anyOf": [
               {
                 "type": "array",
@@ -1859,7 +2050,7 @@
             ]
           },
           "products": {
-            "description": "My-brand side: product codes from nexus_list_filter_options. Omit for every product.",
+            "description": "My-brand side: product codes from the product filter options. Omit for every product.",
             "anyOf": [
               {
                 "type": "array",
@@ -1900,7 +2091,7 @@
                     "field": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "A Drilldown Group By field for this side, by name or label: Full Text Overlay, Exact Text Overlay (Hook), Exact Voice Over (Hook), Full Voice Over, Full Visual, Headline, Primary, Body, and for my-brand Account Name or Campaign Name, for competitor Competitor. Hook is a hash id; for hook text use Exact Text Overlay (Hook) or Exact Voice Over (Hook)."
+                      "description": "A Drilldown Group By field for this side, by name or label: Full Text Overlay, Exact Text Overlay (Hook), Exact Voice Over (Hook), Full Voice Over, Full Visual, Headline, Primary, Body, and for my-brand Account Name or Campaign Name, for competitor Competitor. Hook is a hash id; for hook text use Exact Text Overlay (Hook) or Exact Voice Over (Hook). Partner is a Group By only and is refused here."
                     },
                     "operator": {
                       "type": "string",
@@ -1939,7 +2130,7 @@
             ]
           },
           "groupBy": {
-            "description": "Up to three Group By fields, as on the Drilldown page. Default Hash: one row per creative.",
+            "description": "Up to three Group By fields, as on the Drilldown page. Default Hash: one row per creative. Partner groups rows by the partner that ran the partnership ads; its cell reads the partner name, Unknown partner when it has none, or No partner for the ads that ran without a partner.",
             "anyOf": [
               {
                 "minItems": 1,
@@ -1956,7 +2147,7 @@
             ]
           },
           "sort": {
-            "description": "Competitor: Days, Assets, Days/Assets (default) or Date. My-brand: a KPI the organisation shows, by name or display name (default Spend).",
+            "description": "Competitor: Days, Assets, Days/Assets (default), Date or EstSpend. EstSpend orders each brand's creatives by Estimated Spend Rank (best Meta ad library position in the window); it applies only when the organisation runs the rank Stick rule, otherwise the default sort is used. My-brand: a KPI the organisation shows, by name or display name (default Spend).",
             "anyOf": [
               {
                 "type": "string",
@@ -1982,8 +2173,75 @@
               }
             ]
           },
+          "focus": {
+            "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 25,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dimension": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus dimension as listed, e.g. \"Presenter|Gender\" (the scope-line form \"Presenter / Gender\" works too). The part after | alone works when it is unique."
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "description": "Focus value as listed, e.g. \"Female\"."
+                    }
+                  },
+                  "required": [
+                    "dimension",
+                    "value"
+                  ]
+                },
+                "description": "Optional Focus filter, as the web Overview and Drilldown Focus search: only creatives carrying the chosen tags. Each item is { dimension, value } exactly as the focus filter options list it for the same window (dimension like \"Presenter|Gender\", value like \"Female\"; case does not matter). Items on the same dimension are OR-ed, different dimensions are AND-ed, at most 5 dimensions. Concept|Main, Concept|Primary and Concept|Secondary are one dimension, as on the web: values across them are OR-ed and count once. Omit for no focus."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adSource": {
+            "description": "Optional Ad source, as on the Drilldown page, both sides: brand (Brand page ads), partnership (Partnership ads) or all (the same as omitting it). On side competitor either value keeps Meta ads only, and is not applied when platforms leave Meta out.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "brand",
+                  "partnership"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adgeMade": {
+            "description": "My-brand side: optional Adge Made filter, as on the Drilldown page: adge_made (Adge Made only), not_adge_made (Not Adge Made) or all (the same as omitting it). Refused on side competitor.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "adge_made",
+                  "not_adge_made"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -2004,7 +2262,7 @@
     {
       "name": "nexus_get_competitor_personas",
       "title": "Competitor personas",
-      "description": "Which personas competitor brands' ads use, and how much. Reads the personality tags data science put on competitor ads in the organisation's industry (automatic:personalities). These are not the organisation's own persona library - that is nexus_list_personas; do not merge the two. One row per brand and persona (Topic_Title): description (meaning1, null when blank), adCount (distinct ads), creativeCount (distinct creatives) and up to 3 example ad ids with their hashes, busiest first. Omit competitors for every brand in the industry, or pass brand values from nexus_list_filter_options to narrow it. There is no platform or date filter: it reads all platforms and all data, so do not ask the user for a platform or a date range. It reads only what the signed-in user may already see. List size: omit scope for a short summary. Pass scope=complete when the user asked for all, the full list, or every brand/topic - one call returns up to 250 rows. When leftover rows remain, the text prints nextCursor as cursor=<token>. Pass that exact token for the next page. Do not walk leftover pages unprompted. Do not ask after a summary page. After a 250-row page with leftover, ask: \"This dataset has N more rows. Continue loading?\" If they say yes, call again with that nextCursor and page size 250. Repeat the same ask every 250 until exhausted or they say no. A narrower filter is optional, not the only way to continue. Cold reads go through BigQuery and often take 30-90 seconds. A pending result is success, not a failure - wait the stated retryAfterSeconds, then call again with the same arguments. Do not tell the user it failed, and do not retry sooner. If this tool returns invalid_filters or unavailable, report that result and stop. Do not answer from general knowledge and do not pick a different industry.",
+      "description": "Which personas competitor brands' ads use, and how much. Reads the personality tags data science put on competitor ads in the organisation's industry (automatic:personalities). These are separate from the organisation's own persona library. One row per brand and persona (Topic_Title): description (meaning1, null when blank), adCount (distinct ads), creativeCount (distinct creatives) and up to 3 example ad ids with their hashes, busiest first. competitors narrows it to named brands; without it every brand in the industry is read. There is no platform or date filter: it reads all platforms and all data. It reads only what the signed-in user may already see. List size: the default is a short summary; scope=complete returns up to 250 rows in one call, for a full list. When rows remain, the text gives their number and a nextCursor as cursor=<token>, which returns the next page. A narrower filter also shortens the list. A first read can take 30-90 seconds. Until it is ready the tool returns status pending with retryAfterSeconds; the same call returns the data once it is ready. Filter values the tool cannot use return invalid_filters, and a read that did not finish returns unavailable; neither carries figures.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -2027,7 +2285,7 @@
             ]
           },
           "industry": {
-            "description": "The industry to read, as a competitorsIndustry value or label from nexus_list_filter_options. Omit it when the user did not name one; the tool uses the organisation's only industry, or asks.",
+            "description": "The industry to read: a value or label from the competitorsIndustry filter options. Without it the tool uses the organisation's only industry, or returns the choices.",
             "anyOf": [
               {
                 "type": "string",
@@ -2040,7 +2298,7 @@
             ]
           },
           "competitors": {
-            "description": "Brand values from nexus_list_filter_options for that industry. At most 150. Omit it for every brand in the industry.",
+            "description": "Brand values from the brand filter options of that industry. At most 150. Omit it for every brand in the industry.",
             "anyOf": [
               {
                 "maxItems": 150,
@@ -2057,7 +2315,7 @@
             ]
           },
           "scope": {
-            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "description": "summary (default): a short first page. complete: the full list in one call, up to 250 rows. When rows remain, the text gives a nextCursor.",
             "anyOf": [
               {
                 "type": "string",
@@ -2085,7 +2343,7 @@
             ]
           },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -2103,7 +2361,7 @@
     {
       "name": "nexus_get_meta_reach",
       "title": "Meta reach",
-      "description": "Meta reach and frequency per campaign, ad set or ad, or unique reach for a set of ads. Pass campaignIds for the campaigns the user chose, or all: true only when the user explicitly asked for all campaigns. If the user asked for a period but named no campaign, call without either: when there is more than one campaign the tool returns the campaigns (with their ad sets) that ran in that period instead of reach. Show them to the user as a list or table with names and ids so they can point to the campaign, and offer reach across all campaigns as an option; then call again with the chosen campaignIds (and adsetIds if they picked ad sets) or all: true. Only pass ids from that list. Never choose campaigns for the user. For de-duplicated reach across chosen ads, use mode selection with adIds. Reach and frequency are not additive across ads, dates, breakdowns or accounts; never sum them. Long campaign lists and ad-level answers come in pages: when the answer names a cursor, pass it with the same other arguments for the next page. A first call can answer pending; ask again in about a minute. On rate_limited, do not retry before the time given.",
+      "description": "Meta reach and frequency per campaign, ad set or ad, or unique reach for a set of ads. campaignIds covers the named campaigns, adsetIds narrows to their ad sets, and all: true covers every campaign. With neither campaignIds nor all, a period in which more than one campaign ran returns the list of those campaigns, with their ad sets, names and ids, instead of reach; the ids of a later call come from that list. Mode selection with adIds gives de-duplicated reach across the chosen ads. Reach and frequency are not additive across ads, dates, breakdowns or accounts, so their sum has no meaning. Long campaign lists and ad-level answers come in pages: the cursor in the answer, with the same other arguments, returns the next page. A first call can return pending; the result is usually ready in about a minute. rate_limited carries the time after which a new call can succeed.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -2150,7 +2408,7 @@
             ]
           },
           "campaignIds": {
-            "description": "objects mode: the campaigns the user chose, from the list this tool returned. Never with all.",
+            "description": "objects mode: ids of the campaigns the user chose, from the list this tool returned. Cannot be combined with all.",
             "anyOf": [
               {
                 "minItems": 1,
@@ -2167,7 +2425,7 @@
             ]
           },
           "all": {
-            "description": "objects mode: every campaign. Only when the user explicitly asked for all campaigns. Never with campaignIds.",
+            "description": "objects mode: true covers every campaign. Cannot be combined with campaignIds.",
             "anyOf": [
               {
                 "type": "boolean",
@@ -2269,7 +2527,7 @@
             ]
           },
           "scope": {
-            "description": "summary (default): a short first page, enough to answer who matters. Do not ask to continue after this page. complete: the user asked for all / the full list / every brand or topic - one call, up to 250 rows. If leftover remains, the text prints nextCursor; ask whether to continue - do not auto-walk.",
+            "description": "summary (default): a short first page. complete: the full list in one call, up to 250 rows. When rows remain, the text gives a nextCursor.",
             "anyOf": [
               {
                 "type": "string",
@@ -2297,7 +2555,7 @@
             ]
           },
           "cursor": {
-            "description": "Opaque page token printed as cursor=<token> in a previous leftover line. Omit on the first page. Pass that exact nextCursor when fetching the next page. Do not invent a token. Do not walk pages unprompted.",
+            "description": "Opaque page token, exactly as printed in cursor=<token> by a previous result. Omit on the first page.",
             "anyOf": [
               {
                 "type": "string",
@@ -2318,7 +2576,7 @@
     {
       "name": "nexus_list_double_down_ideas",
       "title": "List double down ideas",
-      "description": "Returns the organisation's Post-Flight Double Down ideas: its winning ads, each with why it wins (the opportunity type, KPI vs baseline, spend share, days live, hook and hold vs the account), the persona, the ad, and one to three levers (the fix to apply). Filters: window (14, 30 or 90 days), platform, opportunity type, and focus on a weak hook or a weak hold. The numbers come from a shared cache refreshed every 4 hours, fetched fresh when it is older: never ask the user to choose cached or fresh data. Pass refresh true only when they explicitly ask for fresh numbers. Always tell the user when the numbers were last updated (lastUpdated). Hosts that support MCP Apps render a picker at ui://nexus/ideas: the writer ticks ideas and presses Send to chat, which arrives as a message describing each picked idea. When the picker is shown, do not repeat the ideas as a table. Hosts without MCP Apps get the ideas as text. If the writer wants a script for ideas they pick (ticked in the picker, or named in the chat), read nexus_get_brand_brain and write it in the chat with the Brand Brain rules, then iterate with them. Once it is written, offer to save it to Nexus with nexus_save_script (pass includePostFlightSet true), keep it in the chat, or download it. Save only when the writer says so.",
+      "description": "Returns the organisation's Post-Flight Double Down ideas: its winning ads, each with why it wins (the opportunity type, KPI vs baseline, spend share, days live, hook and hold vs the account), the persona, the ad, and one to three levers (the fix to apply). Filters: window (14, 30 or 90 days), platform, opportunity type, and focus on a weak hook or a weak hold. The numbers come from a shared cache refreshed every 4 hours, fetched fresh when it is older; refresh true fetches them now. lastUpdated says when they were last updated. Hosts that support MCP Apps render a picker at ui://nexus/ideas: the writer ticks ideas and presses Send to chat, which arrives as a message describing each picked idea. Hosts without MCP Apps get the ideas as text.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -2407,7 +2665,7 @@
             ]
           },
           "limit": {
-            "description": "How many ideas to return, best first. Default 8, at most 20. Use the number the user asked for.",
+            "description": "How many ideas to return, best first. Default 8, at most 20.",
             "anyOf": [
               {
                 "type": "integer",
@@ -2420,7 +2678,7 @@
             ]
           },
           "refresh": {
-            "description": "True only when the user explicitly asked for fresh numbers. Never ask them to choose; the tool already serves a recent list or fetches a fresh one on its own.",
+            "description": "True reads fresh numbers now. By default the tool serves a recent list, or fetches a fresh one when that is old.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -2436,7 +2694,7 @@
     {
       "name": "nexus_list_net_new_ideas",
       "title": "List net new ideas",
-      "description": "Net New ideas from Post-Flight: one new creative angle per persona and pain point or motivation cluster, each with why (the signals that fired, the north star KPI for the persona vs the area, spend, the lead creative). Without runId it lists the organisation's succeeded Net New runs from the last 14 days (at most 3) and the personas, product types and connected platforms a new run can use. When it lists at least one run, offer the writer that run or a new run; when it lists none, offer a new run. Start one with nexus_start_net_new_run only after the writer agrees. Follow its nextStep: a caller without the start tool cannot start a run. When the writer picks a recent run, call this tool with its runId and never start a new run. With runId it waits up to 20 seconds: a pending answer means the run is still going, so tell the writer and call again with the same runId after about 30 seconds; never start a second run for it. Hosts that support MCP Apps render a picker at ui://nexus/ideas: the writer ticks ideas and presses Send to chat. When the picker is shown, do not repeat the ideas as a table. Hosts without MCP Apps get the ideas as text. If the writer wants a script for ideas they pick (ticked in the picker, or named in the chat), read nexus_get_brand_brain and write it in the chat with the Brand Brain rules, then iterate with them. Once it is written, offer to save it to Nexus with nexus_save_script on an existing or a new custom set (never pass includePostFlightSet for a Net New script), keep it in the chat, or download it. Save only when the writer says so.",
+      "description": "Net New ideas from Post-Flight: one new creative angle per persona and pain point or motivation cluster, each with why (the signals that fired, the north star KPI for the persona vs the area, spend, the lead creative). Without runId it lists the organisation's succeeded Net New runs from the last 14 days (at most 3) and the personas, product types and connected platforms a new run can use. With runId it returns the ideas of that run, waiting up to 20 seconds; pending means the run is still going, and the same runId returns the ideas once it ends, usually within three minutes. It reads runs and starts none. Hosts that support MCP Apps render a picker at ui://nexus/ideas, where the writer ticks ideas and presses Send to chat. Hosts without MCP Apps get the ideas as text.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -2490,7 +2748,7 @@
     {
       "name": "nexus_start_net_new_run",
       "title": "Start a net new run",
-      "description": "Starts a Post-Flight Net New run for the organisation and waits up to 20 seconds for its ideas: one new creative angle per persona and pain point or motivation cluster, each with its signals, KPI and lead creative. A run uses BigQuery and AI compute for one to three minutes and writes nothing to Nexus. Call nexus_list_net_new_ideas first. Start a run only after the writer agreed to a new run, whether none was listed or they chose it over a recent one. Pass the persona titles and product names as the writer said them; unknown or ambiguous names come back with the valid choices, so ask the writer and never guess. The same ask on the same day reuses the same run; pass fresh true only when the writer explicitly asks for a fresh run. A pending answer carries a runId: tell the writer it is still running, then call nexus_list_net_new_ideas with that runId after about 30 seconds; a caller without that tool calls this tool with only that runId, which reads the run and starts nothing. Never start another run for the same ask while one is pending. Hosts that support MCP Apps render the ideas in a picker at ui://nexus/ideas. If the writer wants a script for ideas they pick (ticked in the picker, or named in the chat), read nexus_get_brand_brain and write it in the chat with the Brand Brain rules, then iterate with them. Once it is written, offer to save it to Nexus with nexus_save_script on an existing or a new custom set (never pass includePostFlightSet for a Net New script), keep it in the chat, or download it. Save only when the writer says so.",
+      "description": "Starts a Post-Flight Net New run for the organisation and waits up to 20 seconds for its ideas: one new creative angle per persona and pain point or motivation cluster, each with its signals, KPI and lead creative. A run uses BigQuery and AI compute for one to three minutes and writes nothing to Nexus. It is for a writer who has asked for a new run. Takes persona titles and product names as the writer says them; unknown or ambiguous names come back with the valid choices. The same ask on the same day reuses the same run, and fresh true starts another. A pending answer carries a runId; a call with only that runId reads the run and starts nothing. Hosts that support MCP Apps render the ideas in a picker at ui://nexus/ideas.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -2562,7 +2820,7 @@
             ]
           },
           "window": {
-            "description": "Data window. Default last_60_days. Do not pass it together with startDate and endDate.",
+            "description": "Data window. Default last_60_days. startDate and endDate replace it.",
             "anyOf": [
               {
                 "type": "string",
@@ -2679,7 +2937,7 @@
             ]
           },
           "generateAngle": {
-            "description": "False only when the writer wants sampled angles without new ones. Default true.",
+            "description": "False returns sampled angles without new ones. Default true.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -2703,7 +2961,7 @@
             ]
           },
           "fresh": {
-            "description": "True only when the writer explicitly asks for a fresh run. Otherwise the same ask on the same day reuses the run. Retrying the same fresh ask within 10 minutes reuses that fresh run.",
+            "description": "True starts a fresh run. By default the same ask on the same day reuses the run. The same fresh ask within 10 minutes reuses that fresh run.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -2745,7 +3003,7 @@
     {
       "name": "nexus_save_script",
       "title": "Save my script",
-      "description": "Saves a script the user already wrote onto a custom opportunity set and returns a Nexus link. Persona sets cannot take a script. Call it only after the user said to save. Keeping the script in the chat or downloading it needs no tool. For a Double Down script written from nexus_list_double_down_ideas ideas, pass includePostFlightSet true: the picker then also offers the organisation's Post-Flight set, and postFlightSet true saves there. The saved script is not linked to the source ad, idea or lever; do not tell the user it is. Do not choose a set for the user. Pass setId or setName only when they named the set, and newSet only when they asked for a new one. Otherwise omit them and the tool asks. Hosts that support MCP Apps render the shared form at ui://nexus/form. Hosts that do not still receive each step as text. Nothing is written until the user confirms the set. A pending result means the save is still running: Still saving. Call this tool again with the same arguments. The same arguments do not create a second set or a second script. Do not call scripts/suggest and do not generate a script from a prompt. title: A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it. Script check: pass check true only when the user asked to save with a script check; it checks the script before the set question and saves only a script that passes. needs_fix saves nothing: show the flagged lines and ask whether to fix them or save anyway; saveAnyway true with the returned checkId saves it and records the override. check_pending saves nothing: call again with the same arguments plus its checkId. check_unavailable saves nothing: ask whether to save without the check. needs_set after a check carries a checkId: pass it back with the set choice so the same check continues. A checkId only continues that check; a new check request omits it. A plain save after nexus_check_scripts needs no check flag. If the user has not given alternate hooks, ask whether they want up to 3, written in this chat. Nexus never writes hooks. When hooks already come with the request, pass them and do not ask.",
+      "description": "Saves a script the user already wrote, and asked to save, onto a custom opportunity set and returns a Nexus link. Persona sets cannot take a script. setId or setName names an existing set and newSet creates one; with neither, the tool returns the sets to choose from. Nothing is written until a set is chosen. For a script written from Double Down ideas, includePostFlightSet true also offers the organisation's Post-Flight set, and postFlightSet true saves there. The saved script is not linked to the source ad, idea or lever. Hosts that support MCP Apps render the shared form at ui://nexus/form. Other hosts receive each step as text. pending means the save is still running. The same arguments do not create a second set or a second script. It stores the text as given and does not generate a script. Optional script check: check true checks the script before the set question and saves only one that passes. needs_fix returns the flagged lines, check_pending means the check is still running, and check_unavailable means it could not run; none of the three saves anything. The returned checkId continues the same check, and saveAnyway true with it saves a script that failed and records the override. needs_set after a check carries the checkId too. additionalHooks holds up to 3 alternate hooks; Nexus does not write hooks. Without it the tool returns a question about hooks and writes nothing.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -2760,10 +3018,10 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100000,
-            "description": "The script the user wants saved, already written. Do not generate a new one."
+            "description": "The script the user wants saved, exactly as written."
           },
           "title": {
-            "description": "A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it.",
+            "description": "A meaningful 3-6 word name for this script (e.g. \"Morning routine glow serum\"). Optional.",
             "anyOf": [
               {
                 "type": "string",
@@ -2775,7 +3033,7 @@
             ]
           },
           "additionalHooks": {
-            "description": "Up to 3 alternate opening hooks the user's own model already wrote. Each replaces only what is said first (Scene 1). Do not repeat the script's own opening. Pass [] when the user wants no hook change. Omit it only when you have not asked yet.",
+            "description": "Up to 3 alternate opening hooks, already written. Each replaces only what is said first (Scene 1), so the script's own opening is not one of them. [] means no hook change. Without it the tool returns a question about hooks.",
             "anyOf": [
               {
                 "maxItems": 10,
@@ -2811,7 +3069,7 @@
             ]
           },
           "tenant": {
-            "description": "Organisation to save into, only when the user named one. Omit it and the tool asks, or uses their only organisation.",
+            "description": "Organisation to save into, as the user named it. Without it the tool uses their only organisation, or returns the choices.",
             "anyOf": [
               {
                 "type": "string",
@@ -2823,7 +3081,7 @@
             ]
           },
           "setId": {
-            "description": "Existing set id, only when the user chose that set. Omit it to ask.",
+            "description": "Id of the existing set the user chose. Without a set the tool returns the sets to choose from.",
             "anyOf": [
               {
                 "type": "string",
@@ -2835,7 +3093,7 @@
             ]
           },
           "setName": {
-            "description": "Existing set name, only when the user named it. Matched case-insensitively. Omit it to ask. Do not invent a set.",
+            "description": "Name of the existing set the user chose, matched case-insensitively. Without a set the tool returns the sets to choose from.",
             "anyOf": [
               {
                 "type": "string",
@@ -2847,7 +3105,7 @@
             ]
           },
           "newSet": {
-            "description": "True only when the user asked to create a new set. Otherwise omit it.",
+            "description": "True saves into a new set the user asked for. Default false.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -2869,7 +3127,7 @@
             ]
           },
           "includePostFlightSet": {
-            "description": "True only for a Double Down script written from nexus_list_double_down_ideas ideas. Offers the organisation's Post-Flight set next to its custom sets, for a caller who may read Double Down ideas there. Otherwise omit it.",
+            "description": "True for a script written from Double Down ideas: offers the organisation's Post-Flight set next to its custom sets, for a caller who may read Double Down ideas there. Default false.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -2880,7 +3138,7 @@
             ]
           },
           "postFlightSet": {
-            "description": "True only when the user chose the Post-Flight set. Needs includePostFlightSet. Creates the set when the organisation has none yet.",
+            "description": "True saves into the Post-Flight set the user chose. Needs includePostFlightSet. Creates the set when the organisation has none yet.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -2891,7 +3149,7 @@
             ]
           },
           "check": {
-            "description": "True only when the user asked to save with a script check. Otherwise omit it.",
+            "description": "True checks the script before the save and saves only a script that passes. Default false.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -2902,7 +3160,7 @@
             ]
           },
           "checkId": {
-            "description": "The checkId from an earlier result, only to continue that same check: fetching a pending result, sending the set choice or the confirm after a passed check, or saving anyway after a failed check. Never pass it for a new check request; omit it and a fresh check runs.",
+            "description": "The checkId from an earlier result, which continues that same check: fetching a pending result, sending the set choice or the confirm after a passed check, or saving anyway after a failed check. Without it a check starts fresh.",
             "anyOf": [
               {
                 "type": "string",
@@ -2914,7 +3172,7 @@
             ]
           },
           "saveAnyway": {
-            "description": "True only when the user said to save a script that failed the check. Otherwise omit it.",
+            "description": "True saves a script that failed the check, with the user's agreement, and records the override. Default false.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -2933,7 +3191,7 @@
     {
       "name": "nexus_check_scripts",
       "title": "Check scripts",
-      "description": "Checks up to 20 scripts against the organisation's Brand Brain and a production-partner read, and returns one result per script: pass or needs_fix, with each flagged line quoted, why, its source and a replacement line. Call it with scripts only when the user asks for a script check or accepted your offer of one. Each call with scripts is a fresh check, even for a script checked before. Send every script the user wants checked in one call, each with its title, text and additional hooks. title: A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it. On check_pending, tell the user it is still checking and call again with only the checkIds it returned; that fetches those checks and starts nothing. For needs_fix, show the flagged lines and fix only those lines, never the rest of the script. Nothing is saved. A plain nexus_save_script or nexus_update_script afterwards needs no check flag. Needs the Brand Brain for that organisation, the same read as nexus_get_brand_brain.",
+      "description": "Checks up to 20 scripts against the organisation's Brand Brain and a production-partner read, and returns one result per script: pass or needs_fix, with each flagged line quoted, why, its source and a replacement line. A fix that starts with DELETE THIS LINE means the line is removed, not replaced. Use it when the user asks for a script to be checked, proofread or reviewed for this brand. Each call with scripts is a fresh check, even for a script checked before, and one call takes every script with its title, text and additional hooks. check_pending returns checkIds; a call with only those checkIds fetches the results and starts nothing. No script is saved or changed. Needs access to the Brand Brain of that organisation.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -2955,7 +3213,7 @@
                   "type": "object",
                   "properties": {
                     "title": {
-                      "description": "A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it.",
+                      "description": "A meaningful 3-6 word name for this script (e.g. \"Morning routine glow serum\"). Optional.",
                       "type": "string",
                       "maxLength": 200
                     },
@@ -2963,10 +3221,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100000,
-                      "description": "The full script text, as written. Do not rewrite it before the check."
+                      "description": "The full script text, exactly as the user has it."
                     },
                     "additionalHooks": {
-                      "description": "Up to 3 alternate opening hooks (what is said first), checked like the script. Omit it when the script has none.",
+                      "description": "Up to 3 alternate opening hooks (what is said first), checked like the script. Optional.",
                       "maxItems": 3,
                       "type": "array",
                       "items": {
@@ -2978,7 +3236,8 @@
                   },
                   "required": [
                     "text"
-                  ]
+                  ],
+                  "additionalProperties": false
                 }
               },
               {
@@ -3004,7 +3263,7 @@
             ]
           },
           "tenant": {
-            "description": "Organisation whose Brand Brain the scripts are checked against, only when the user named one. Omit it and the tool uses their only organisation, or asks.",
+            "description": "Organisation whose Brand Brain the scripts are checked against, as the user named it. Without it the tool uses their only organisation, or returns the choices.",
             "anyOf": [
               {
                 "type": "string",
@@ -3015,13 +3274,14 @@
               }
             ]
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     {
       "name": "nexus_list_scripts",
       "title": "List my scripts",
-      "description": "Lists the scripts on custom opportunity sets, each with its internal scriptId, setId, title, current version, and last update. Call this first, before any script edit, delete, or restore: every other script tool needs a scriptId from this list, never a title. Two scripts can share a title, so pick by scriptId and show the user the title and version you picked. Read a script's text with nexus_get_script. Deleted scripts are hidden unless includeDeleted is true. The list is paged, newest set first. The result says which page of how many and whether there is an earlier or a later page. When the user asks for the previous, earlier, next, or a numbered page, call this again with that page and the same other arguments. Hosts that support MCP Apps render a script picker at ui://nexus/scripts with Previous and Next buttons: the user ticks scripts, moves between pages, and sends the selection to the chat, which arrives as a message naming each scriptId. When the picker is shown, do not repeat the list as a table; ask the user to pick scripts in it, or wait for their message. Hosts without MCP Apps get the page as text.",
+      "description": "Lists the scripts on custom opportunity sets, each with its internal scriptId, setId, title, current version, and last update. The scriptId identifies a script for reading, editing, deleting or restoring it; two scripts can share a title. Deleted scripts are hidden unless includeDeleted is true. The list is paged, newest set first. The result says which page of how many and whether there is an earlier or a later page. Hosts that support MCP Apps render a script picker at ui://nexus/scripts with Previous and Next buttons: the user ticks scripts, moves between pages, and sends the selection to the chat, which arrives as a message naming each scriptId. Hosts without MCP Apps get the page as text.",
       "annotations": {
         "readOnlyHint": true,
         "openWorldHint": false
@@ -3031,7 +3291,7 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "tenant": {
-            "description": "Organisation to list, only when the user named one. Omit it when the user has only one.",
+            "description": "Organisation to list, as the user named it. Optional for a user with one organisation.",
             "anyOf": [
               {
                 "type": "string",
@@ -3055,7 +3315,7 @@
             ]
           },
           "includeDeleted": {
-            "description": "True to also list deleted scripts, for example to find one for nexus_restore_deleted_script.",
+            "description": "True also lists deleted scripts, which can be restored.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -3066,7 +3326,7 @@
             ]
           },
           "page": {
-            "description": "Page to show, from 1. Pass page - 1 for the earlier page and page + 1 for the next one. Default 1.",
+            "description": "Page to show, from 1. Default 1.",
             "anyOf": [
               {
                 "type": "integer",
@@ -3097,7 +3357,7 @@
     {
       "name": "nexus_list_order_files",
       "title": "List delivered creatives",
-      "description": "Lists the creatives production partners delivered on an organisation's marketplace orders - the same list as the Creatives page in Nexus. One row per creative: a hook video, an extra video, a thumbnail, or a script still waiting for its first video. Each row carries the Orders tracker status, the review version, the order reference, the script, the partner, comments, and the fileId every download needs. Call this first: nexus_download_order_files only takes a fileId from this list, never a file name. When the user pastes a link to the Creatives page, pass it as pageUrl and its filters apply. The list is paged, latest activity first. The result says which page of how many and whether there is an earlier or a later page.",
+      "description": "Lists the creatives production partners delivered on an organisation's marketplace orders - the same list as the Creatives page in Nexus. One row per creative: a hook video, an extra video, a thumbnail, or a script still waiting for its first video. Each row carries the Orders tracker status, the review version, the order reference, the script, the partner, comments, and the fileId that identifies the file for a download. pageUrl takes a link to the Creatives page and applies its filters. The list is paged, latest activity first. The result says which page of how many and whether there is an earlier or a later page.",
       "annotations": {
         "readOnlyHint": true,
         "openWorldHint": false
@@ -3107,7 +3367,7 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "tenant": {
-            "description": "Organisation to read, only when the user named one. Omit it when the user has only one.",
+            "description": "Organisation to read, as the user named it. Optional for a user with one organisation.",
             "anyOf": [
               {
                 "type": "string",
@@ -3255,7 +3515,7 @@
             ]
           },
           "page": {
-            "description": "Page to show, from 1. Pass page - 1 for the earlier page and page + 1 for the next. Default 1.",
+            "description": "Page to show, from 1. Default 1.",
             "anyOf": [
               {
                 "type": "integer",
@@ -3286,7 +3546,7 @@
     {
       "name": "nexus_download_order_files",
       "title": "Download delivered order files",
-      "description": "Returns one short-lived download link per delivered partner file. Takes fileIds from nexus_list_order_files only - never a file name, and never an order id. Each link expires 15 minutes after it is issued; call again for fresh ones, which costs nothing and moves no file. Nexus signs one link per file and never builds an archive, so give the user the links rather than promising a single bundle. A file whose upload is still processing or failed gets no link.",
+      "description": "Returns one short-lived download link per delivered partner file. Takes the fileIds of delivered files, not file names or order ids. Each link expires 15 minutes after it is issued; a new call issues fresh ones, which costs nothing and moves no file. There is one link per file and no combined archive. A file whose upload is still processing or failed gets no link.",
       "annotations": {
         "readOnlyHint": true,
         "openWorldHint": false
@@ -3296,7 +3556,7 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "tenant": {
-            "description": "Organisation to read, only when the user named one. Omit it when the user has only one.",
+            "description": "Organisation to read, as the user named it. Optional for a user with one organisation.",
             "anyOf": [
               {
                 "type": "string",
@@ -3315,7 +3575,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "The fileIds to download, from nexus_list_order_files. At most 25 per call - each one is a separate transfer, and a video can be 1 GB."
+            "description": "The fileIds to download, from the list of delivered files. At most 25 per call - each one is a separate transfer, and a video can be 1 GB."
           }
         },
         "required": [
@@ -3326,7 +3586,7 @@
     {
       "name": "nexus_get_script",
       "title": "Read a script",
-      "description": "Requires a scriptId from nexus_list_scripts. Returns the script's title, full text, scenes, and version history. Pass version to read an older version, for example before a rollback. The current version is the expectedVersion an edit needs. hooks lists the primary hook first, then up to 3 alternates. Pass an alternate's hookKey to nexus_update_script to edit it.",
+      "description": "Works on one script, named by its internal scriptId. Returns the script's title, full text, scenes, and version history. version reads an older version. The current version is the expectedVersion an edit needs. hooks lists the primary hook first, then up to 3 alternates, each with the hookKey that identifies it in an edit.",
       "annotations": {
         "readOnlyHint": true,
         "openWorldHint": false
@@ -3338,10 +3598,10 @@
           "scriptId": {
             "type": "string",
             "minLength": 1,
-            "description": "Internal script id from nexus_list_scripts. Never a script title."
+            "description": "Internal script id from the script list, not the script title."
           },
           "tenant": {
-            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "description": "Organisation the script is in, the same one it was listed under. Optional for a user with one organisation.",
             "anyOf": [
               {
                 "type": "string",
@@ -3385,7 +3645,7 @@
     {
       "name": "nexus_update_script",
       "title": "Edit a script",
-      "description": "Requires a scriptId from nexus_list_scripts. Changes the title, the full text, or both, and saves them as a new version. Earlier versions stay. expectedVersion: the current version you showed the user. A stale version is refused, so read the script again and re-confirm. confirm: leave it out first. The tool then returns the script title and current version without writing. Show those to the user, and call again with confirm: true only after they say yes. Scenes are not rewritten from the new text. The result names the version before the edit. Tell the user they can undo with nexus_restore_script_version and that version. Alternate hooks: additionalHooks is the full set of alternates you want, in order, with the hookKeys from nexus_get_script. If the user has not given alternate hooks, ask whether they want up to 3, written in this chat. Nexus never writes hooks. When hooks already come with the request, pass them and do not ask. Script check: pass check true only when the user asked to save the edit with a script check. The script as it would be after the edit (title, text and hooks) is checked before the confirmation, whatever changed. needs_confirmation then carries a checkId: pass it back with confirm: true so the same check continues. needs_fix changes nothing: show the flagged lines and ask whether to fix them or save anyway; saveAnyway true with the returned checkId saves it and records the override. check_pending changes nothing: call again with the same arguments plus its checkId. check_unavailable changes nothing: ask whether to save without the check. A checkId only continues that check; a new check request omits it.",
+      "description": "Works on one script, named by its internal scriptId. Changes the title, the full text, the alternate hooks, or any of them together, and saves them as a new version. Earlier versions stay, and the result says how to undo the edit. expectedVersion is the current version the user saw; a stale one is refused. Without confirm the tool returns the script title and current version and changes nothing. confirm: true means the user has seen both and agreed, and makes the change. A text change also rebuilds the scene table, ad description, primary hook and plan fields from the new text into the same version, as a background job; title-only and hooks-only edits do not. The result's scenes.status says whether that finished (rebuilt), is still running (rebuilding), or did not happen. additionalHooks is the full set of alternates, in order, each kept one with its hookKey. additionalHooks holds up to 3 alternate hooks; Nexus does not write hooks. Without it the tool returns a question about hooks and writes nothing. Optional script check: check true checks the script as it would be after the edit (title, text and hooks), before the confirmation. needs_fix returns the flagged lines, check_pending means the check is still running, and check_unavailable means it could not run; none of the three changes anything. The returned checkId continues the same check, and saveAnyway true with it saves a script that failed and records the override. needs_confirmation after a check carries the checkId too.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -3399,10 +3659,10 @@
           "scriptId": {
             "type": "string",
             "minLength": 1,
-            "description": "Internal script id from nexus_list_scripts. Never a script title."
+            "description": "Internal script id from the script list, not the script title."
           },
           "tenant": {
-            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "description": "Organisation the script is in, the same one it was listed under. Optional for a user with one organisation.",
             "anyOf": [
               {
                 "type": "string",
@@ -3417,10 +3677,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The script's current version as nexus_get_script or nexus_list_scripts returned it. The write is refused if someone changed the script since, so it never overwrites a change you have not seen."
+            "description": "The script's current version, as the script list or the script itself gives it. The write is refused if someone changed the script since, so a newer change is not overwritten."
           },
           "title": {
-            "description": "New title. Omit it to keep the current one. A meaningful 3-6 word name for this script, written while formatting it (e.g. \"Morning routine glow serum\"). Omit it only if the user gave none and you cannot name it.",
+            "description": "New title. Omit it to keep the current one. A meaningful 3-6 word name for this script (e.g. \"Morning routine glow serum\"). Optional.",
             "anyOf": [
               {
                 "type": "string",
@@ -3446,7 +3706,7 @@
             ]
           },
           "additionalHooks": {
-            "description": "Up to 3 alternate opening hooks the user's own model already wrote. Each replaces only what is said first (Scene 1). Do not repeat the script's own opening. Pass [] when the user wants no hook change. Omit it only when you have not asked yet. On an edit this is the full set of alternates you want, in order: send each alternate to keep with its hookKey, change its text to edit it, add one without a key, and leave one out to remove it. The primary hook is never changed here.",
+            "description": "Up to 3 alternate opening hooks, already written. Each replaces only what is said first (Scene 1), so the script's own opening is not one of them. [] means no hook change. Without it the tool returns a question about hooks. On an edit this is the full set of alternates, in order: an alternate with its hookKey is kept or edited, one without a key is added, and one left out is removed. The primary hook does not change here.",
             "anyOf": [
               {
                 "maxItems": 10,
@@ -3455,7 +3715,7 @@
                   "type": "object",
                   "properties": {
                     "hookKey": {
-                      "description": "The alternate's hookKey from nexus_get_script, to keep or edit it. Omit it for a new hook.",
+                      "description": "The alternate's hookKey as the script gives it, to keep or edit that hook. A new hook has none.",
                       "type": "string",
                       "minLength": 1
                     },
@@ -3487,7 +3747,7 @@
             ]
           },
           "clearAdditionalHooks": {
-            "description": "True removes every alternate hook and keeps the primary. It counts as the hooks decision, so do not also ask. Never combine it with a non-empty additionalHooks.",
+            "description": "True removes every alternate hook and keeps the primary. It answers the hooks question, and cannot be combined with a non-empty additionalHooks.",
             "anyOf": [
               {
                 "type": "boolean",
@@ -3499,7 +3759,7 @@
             ]
           },
           "confirm": {
-            "description": "True only after the user saw the script title and current version and agreed. Otherwise omit it.",
+            "description": "True once the user has seen the script title and current version and agreed. Without it nothing is written.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -3510,7 +3770,7 @@
             ]
           },
           "check": {
-            "description": "True only when the user asked to save with a script check. Otherwise omit it.",
+            "description": "True checks the script before the save and saves only a script that passes. Default false.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -3521,7 +3781,7 @@
             ]
           },
           "checkId": {
-            "description": "The checkId from an earlier result, only to continue that same check: fetching a pending result, sending the set choice or the confirm after a passed check, or saving anyway after a failed check. Never pass it for a new check request; omit it and a fresh check runs.",
+            "description": "The checkId from an earlier result, which continues that same check: fetching a pending result, sending the set choice or the confirm after a passed check, or saving anyway after a failed check. Without it a check starts fresh.",
             "anyOf": [
               {
                 "type": "string",
@@ -3533,7 +3793,7 @@
             ]
           },
           "saveAnyway": {
-            "description": "True only when the user said to save a script that failed the check. Otherwise omit it.",
+            "description": "True saves a script that failed the check, with the user's agreement, and records the override. Default false.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -3553,7 +3813,7 @@
     {
       "name": "nexus_delete_script",
       "title": "Delete a script",
-      "description": "Requires a scriptId from nexus_list_scripts. Removes the script from its set, together with its hook variants. The delete is soft: nexus_restore_deleted_script brings it back with every version. A script on a partner order that is still in progress returns order_open and is not deleted. Deleting a script that is already deleted returns status deleted and changes nothing. confirm: leave it out first. The tool then returns the script title and current version without writing. Show those to the user, and call again with confirm: true only after they say yes. After the delete, tell the user how to undo it.",
+      "description": "Works on one script, named by its internal scriptId. Removes the script from its set, together with its hook variants. The delete is soft: the script can be restored with every version, and the result says how. A script on a partner order that is still in progress returns order_open and is not deleted. Deleting a script that is already deleted returns status deleted and changes nothing. Without confirm the tool returns the script title and current version and changes nothing. confirm: true means the user has seen both and agreed, and makes the change.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -3567,10 +3827,10 @@
           "scriptId": {
             "type": "string",
             "minLength": 1,
-            "description": "Internal script id from nexus_list_scripts. Never a script title."
+            "description": "Internal script id from the script list, not the script title."
           },
           "tenant": {
-            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "description": "Organisation the script is in, the same one it was listed under. Optional for a user with one organisation.",
             "anyOf": [
               {
                 "type": "string",
@@ -3582,7 +3842,7 @@
             ]
           },
           "confirm": {
-            "description": "True only after the user saw the script title and current version and agreed. Otherwise omit it.",
+            "description": "True once the user has seen the script title and current version and agreed. Without it nothing is written.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -3601,7 +3861,7 @@
     {
       "name": "nexus_restore_script_version",
       "title": "Restore a script version",
-      "description": "Requires a scriptId from nexus_list_scripts. Rolls the script back to an earlier version by adding a new version with that content. No version is removed, so a rollback can itself be undone. expectedVersion: the current version you showed the user. A stale version is refused, so a rollback never reverts an edit nobody saw. A version that already matches the current content returns unchanged and adds nothing. confirm: leave it out first. The tool then returns the script title and current version without writing. Show those to the user, and call again with confirm: true only after they say yes. After the rollback, tell the user how to undo it.",
+      "description": "Works on one script, named by its internal scriptId. Rolls the script back to an earlier version by adding a new version with that content. No version is removed, so a rollback can itself be undone, and the result says how. expectedVersion is the current version the user saw; a stale one is refused, so a rollback does not revert a newer edit. A version that already matches the current content returns unchanged and adds nothing. Without confirm the tool returns the script title and current version and changes nothing. confirm: true means the user has seen both and agreed, and makes the change.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -3615,10 +3875,10 @@
           "scriptId": {
             "type": "string",
             "minLength": 1,
-            "description": "Internal script id from nexus_list_scripts. Never a script title."
+            "description": "Internal script id from the script list, not the script title."
           },
           "tenant": {
-            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "description": "Organisation the script is in, the same one it was listed under. Optional for a user with one organisation.",
             "anyOf": [
               {
                 "type": "string",
@@ -3633,16 +3893,16 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991,
-            "description": "Version to bring back, from the script's version history in nexus_get_script."
+            "description": "Version to bring back, from the version history of the script."
           },
           "expectedVersion": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The script's current version as nexus_get_script or nexus_list_scripts returned it. The write is refused if someone changed the script since, so it never overwrites a change you have not seen."
+            "description": "The script's current version, as the script list or the script itself gives it. The write is refused if someone changed the script since, so a newer change is not overwritten."
           },
           "confirm": {
-            "description": "True only after the user saw the script title and current version and agreed. Otherwise omit it.",
+            "description": "True once the user has seen the script title and current version and agreed. Without it nothing is written.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -3663,7 +3923,7 @@
     {
       "name": "nexus_restore_deleted_script",
       "title": "Restore a deleted script",
-      "description": "Requires a scriptId from nexus_list_scripts. Use includeDeleted: true there to see deleted scripts. Brings a deleted script back onto its set with every version, together with the hook variants deleted with it. A script whose set was deleted cannot come back. confirm: leave it out first. The tool then returns the script title and current version without writing. Show those to the user, and call again with confirm: true only after they say yes. After the restore, tell the user how to undo it.",
+      "description": "Works on one script, named by its internal scriptId. Brings a deleted script back onto its set with every version, together with the hook variants deleted with it. A script whose set was deleted cannot come back. Without confirm the tool returns the script title and current version and changes nothing. confirm: true means the user has seen both and agreed, and makes the change. The result says how to undo it.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -3677,10 +3937,10 @@
           "scriptId": {
             "type": "string",
             "minLength": 1,
-            "description": "Internal id of a deleted script, from nexus_list_scripts with includeDeleted: true."
+            "description": "Internal id of a deleted script, from the script list with deleted scripts included."
           },
           "tenant": {
-            "description": "Organisation the script is in. Pass the same one you passed to nexus_list_scripts. Omit it when the user has only one.",
+            "description": "Organisation the script is in, the same one it was listed under. Optional for a user with one organisation.",
             "anyOf": [
               {
                 "type": "string",
@@ -3692,7 +3952,7 @@
             ]
           },
           "confirm": {
-            "description": "True only after the user saw the script title and current version and agreed. Otherwise omit it.",
+            "description": "True once the user has seen the script title and current version and agreed. Without it nothing is written.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -3711,7 +3971,7 @@
     {
       "name": "nexus_save_brief",
       "title": "Save my brief",
-      "description": "Saves a brief the user already wrote onto a custom opportunity set and returns a Nexus link. Persona sets cannot take a brief. Do not choose a set for the user. Pass setId or setName only when they named the set, and newSet only when they asked for a new one. Otherwise omit them and the tool asks. Hosts that support MCP Apps render the shared form at ui://nexus/form. Hosts that do not still receive each step as text. Nothing is written until the user confirms the set. A pending result means the save is still running: Still saving. Call this tool again with the same arguments. The same arguments do not create a second set or a second brief. Do not generate a brief from a prompt.",
+      "description": "Saves a brief the user already wrote, and asked to save, onto a custom opportunity set and returns a Nexus link. Persona sets cannot take a brief. setId or setName names an existing set and newSet creates one; with neither, the tool returns the sets to choose from. Nothing is written until a set is chosen. Hosts that support MCP Apps render the shared form at ui://nexus/form. Other hosts receive each step as text. pending means the save is still running. The same arguments do not create a second set or a second brief. It stores the text as given and does not generate a brief.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -3726,7 +3986,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100000,
-            "description": "The brief the user wants saved, already written. Do not generate a new one."
+            "description": "The brief the user wants saved, exactly as written."
           },
           "title": {
             "description": "Optional title. Omit it to let Nexus name the brief from the text.",
@@ -3741,7 +4001,7 @@
             ]
           },
           "tenant": {
-            "description": "Organisation to save into, only when the user named one. Omit it and the tool asks, or uses their only organisation.",
+            "description": "Organisation to save into, as the user named it. Without it the tool uses their only organisation, or returns the choices.",
             "anyOf": [
               {
                 "type": "string",
@@ -3753,7 +4013,7 @@
             ]
           },
           "setId": {
-            "description": "Existing set id, only when the user chose that set. Omit it to ask.",
+            "description": "Id of the existing set the user chose. Without a set the tool returns the sets to choose from.",
             "anyOf": [
               {
                 "type": "string",
@@ -3765,7 +4025,7 @@
             ]
           },
           "setName": {
-            "description": "Existing set name, only when the user named it. Matched case-insensitively. Omit it to ask. Do not invent a set.",
+            "description": "Name of the existing set the user chose, matched case-insensitively. Without a set the tool returns the sets to choose from.",
             "anyOf": [
               {
                 "type": "string",
@@ -3777,7 +4037,7 @@
             ]
           },
           "newSet": {
-            "description": "True only when the user asked to create a new set. Otherwise omit it.",
+            "description": "True saves into a new set the user asked for. Default false.",
             "anyOf": [
               {
                 "type": "boolean"
@@ -3807,7 +4067,7 @@
     {
       "name": "nexus_get_my_capabilities",
       "title": "What I can do in Nexus",
-      "description": "Describes the Nexus features the signed-in user's role opens in one organisation, grouped by page. Use it to answer \"what can I do in Nexus\" or \"what does my access include\". Pass tenant when the user named an organisation; a user in several organisations is asked which one. By default each item comes back as its name and a one-line summary. Call again with view: \"full\" for every full description, or item: \"<name>\" for one item's full description. An empty list means no page their role opens has a description yet. The descriptions are returned as written; do not invent features that are not listed.",
+      "description": "Describes the Nexus features the signed-in user's role opens in one organisation, grouped by page. Use it to answer \"what can I do in Nexus\" or \"what does my access include\". tenant names the organisation; without it, a user in several organisations gets the choices back. By default each item comes back as its name and a one-line summary; view: \"full\" returns every full description, and item: \"<name>\" returns one. An empty list means no page their role opens has a description yet. The descriptions are returned as written.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -3830,7 +4090,7 @@
             ]
           },
           "view": {
-            "description": "summary (default): each item by name and one-line summary. full: every item with its full description. Pass full only when the user wants the detail; it is much larger.",
+            "description": "summary (default): each item by name and one-line summary. full: every item with its full description, which is much larger.",
             "anyOf": [
               {
                 "type": "string",
@@ -3862,7 +4122,7 @@
     {
       "name": "nexus_get_nexus_capabilities",
       "title": "What Nexus offers",
-      "description": "Describes the Nexus features offered to every customer, grouped by page, whether or not the signed-in user's role opens it. Use it to answer \"what can Nexus do\" or \"what else does Nexus offer\". For what this user can open today, use nexus_get_my_capabilities instead. By default each item comes back as its name and a one-line summary. Call again with view: \"full\" for every full description, or item: \"<name>\" for one item's full description. The descriptions are returned as written; do not invent features that are not listed.",
+      "description": "Describes the Nexus features offered to every customer, grouped by page, whether or not the signed-in user's role opens it. Use it to answer \"what can Nexus do\" or \"what else does Nexus offer\". By default each item comes back as its name and a one-line summary; view: \"full\" returns every full description, and item: \"<name>\" returns one. The list is complete, and its descriptions are returned as written.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -3873,7 +4133,7 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "view": {
-            "description": "summary (default): each item by name and one-line summary. full: every item with its full description. Pass full only when the user wants the detail; it is much larger.",
+            "description": "summary (default): each item by name and one-line summary. full: every item with its full description, which is much larger.",
             "anyOf": [
               {
                 "type": "string",

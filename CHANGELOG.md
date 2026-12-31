@@ -2,6 +2,15 @@
 
 Newest entry first. The top entry's version must equal `pack.json`. How to release: [`MAINTAINING.md`](MAINTAINING.md).
 
+## 0.3.3 - 2026-12-31
+
+- `tools.json` is refreshed from nexus `132a681`, the version on production. The same 32 tools. 27 descriptions
+  now say only what the tool does, takes and returns.
+- New optional inputs: `focus` and `adSource` on the insight and creative tools that support them, and `adgeMade`
+  on `nexus_get_drilldown_creatives`.
+- The Copilot package, not submitted to Microsoft yet, carries the same new descriptions.
+- Not published to any vendor.
+
 ## 0.3.2 - 2026-12-30
 
 - The competitor skill says how to get example ads for the user's brand when it is not the organisation's default
